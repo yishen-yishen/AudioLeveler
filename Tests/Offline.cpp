@@ -66,9 +66,36 @@ static void testControl(unsigned rate) {
     assert(p.metrics().invalid == 2 && p.metrics().gainDB < -23.9);
 }
 
+static void testBlocks(unsigned rate) {
+    std::vector<float> source(rate*8);
+    for (unsigned i=0; i<source.size(); ++i)
+        source[i] = .05*std::sin(.03*i);
+    std::vector<float> reference;
+    for (unsigned size : {128,256,512,0}) {
+        auto data = source;
+        auto d = al_dsp_create(rate,512);
+        assert(d && !al_dsp_process(d,data.data(),513));
+        assert(!al_dsp_publish(d,{NAN}));
+        for (int i=0; i<7; ++i) assert(al_dsp_publish(d,{-20}));
+        assert(!al_dsp_publish(d,{-21}));
+        ALMetrics metrics{};
+        for (unsigned i=0; i<rate*4;) {
+            unsigned n = std::min(rate*4-i,size ? size : (i%511)+1);
+            assert(al_dsp_process(d,data.data()+2*i,n));
+            al_dsp_read(d,&metrics);
+            i += n;
+        }
+        assert(metrics.frames == rate*4 && metrics.gainDB > 0);
+        if (reference.empty()) reference = data;
+        assert(data == reference);
+        al_dsp_destroy(d);
+    }
+}
+
 int main() {
     for (unsigned rate : {44100,48000,96000}) {
         testMeter(rate);
+        testBlocks(rate);
         testControl(rate);
         testLimiter(rate);
         std::printf("%u Hz OK\n", rate);

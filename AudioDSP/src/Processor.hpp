@@ -1,13 +1,8 @@
 #pragma once
 #include "Leveler.hpp"
+#include "../include/Leveler.h"
 
 namespace al {
-struct Metrics {
-    double inputRMS, outputRMS, inputLUFS, outputLUFS;
-    double gainDB, reductionDB, inputPeak, outputPeak;
-    uint64_t frames, invalid;
-};
-
 class Processor {
     Meter input, output;
     Limiter limiter;
@@ -16,7 +11,7 @@ class Processor {
     double gainDB = 0, gain = 1, step = 0;
     double peakIn = 0, peakOut = 0;
     double target = -18;
-    Metrics latest{};
+    ALMetrics latest{};
 
     void control(unsigned elapsed) noexcept {
         double desired = gainDB;
@@ -54,7 +49,7 @@ public:
     void setTarget(double value) noexcept {
         if (std::isfinite(value) && value >= -30 && value <= -12) target = value;
     }
-    const Metrics &metrics() const noexcept { return latest; }
+    const ALMetrics &metrics() const noexcept { return latest; }
 
     Stereo process(Stereo x) noexcept {
         for (auto p : {&x.left,&x.right}) {

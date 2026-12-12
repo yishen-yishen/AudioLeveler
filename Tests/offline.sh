@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 dir=$(mktemp -d)
 trap 'rm -f "$dir/offline" "$dir/ref.o" "$dir/reference"; rmdir "$dir"' EXIT
-clang++ -std=c++17 -O2 -Wall -Wextra -Werror -IAudioDSP/src Tests/Offline.cpp -o "$dir/offline"
+clang++ -std=c++17 -O2 -Wall -Wextra -Werror -IAudioDSP/src Tests/Offline.cpp AudioDSP/src/Realtime.cpp -o "$dir/offline"
 "$dir/offline"
 if [ -n "${EBUR128_SRC:-}" ]; then
     clang -O2 -c "$EBUR128_SRC/ebur128.c" -o "$dir/ref.o"
