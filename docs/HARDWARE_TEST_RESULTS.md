@@ -1,0 +1,37 @@
+# 2026-12-12 开发记录
+
+## M0
+
+Mac mini，Apple M4 arm64，macOS 27.2.1 (26B131)，Xcode 27.2 (27B52)，SDK 27.2，Apple Swift 6.4.2。沙盒内 system_profiler 列表为空，获准在沙盒外只读查询后确认 BT818Pro 为默认输出，48 kHz，1 入 2 出。另有 PHL 288E2 和内建扬声器。14.4 和 26 未测。
+
+xcodebuild -list 确认三个 target 及共享 scheme。首次构建缺少 PRODUCT_NAME，Swift 模块名为空且找不到宿主，改为 TARGET_NAME。
+
+静态库符号未被宿主引用时测试链接失败，已让测试直接链接 AudioDSP。宿主 Debug 1/1 通过，Release 编译成功但 ad hoc 签名下 Hardened Runtime 拒绝加载不同 Team 的 XCTest。改用独立测试 bundle，共享音频源文件，保留 App 安全设置。
+最终 Debug / Release 均 BUILD SUCCEEDED，独立 XCTest 各 1/1 通过（C ABI 版本）。
+
+## M1
+
+独立只读探针调用项目 HAL.swift，得到当前设备 ID 80、BT818Pro、AppleUSBAudioEngine UID（省略硬件序列号）、512 frames。当前进程 PID 翻译返回非零对象 130。ID 仅供本次记录。未创建 Tap。
+
+| 方向 | ABL | 起始声道 | ASBD |
+|---|---|---|---|
+| 设备输出 | [2] | 1 | 48000 Hz, lpcm flags 9, Float32, 2 ch, 8 B/frame, 1 frame/packet, 8 B/packet |
+| 设备输入 | [1] | 1 | 48000 Hz, lpcm flags 9, Float32, 1 ch, 4 B/frame, 1 frame/packet, 4 B/packet |
+
+初次编译 IOProc 指针签名不匹配，改为 C 侧提供 AudioDeviceIOProc 后修复。Debug 首轮 5/5 通过。已发起打开 Debug App，默认不接管。
+
+进程查询确认 Debug App 启动。Release codesign 显示 adhoc,runtime。Xcode 报告 AppIntents 元数据提取跳过，工程未使用 AppIntents。第二轮 Debug、Release 及 Debug Address Sanitizer 各 6/6 通过。随后增加拒绝同形双工流的测试。
+
+| 实机项目 | 状态 | 证据或待采集内容 |
+|---|---|---|
+| 默认设备查询、虚拟格式、PID 翻译 | PASS | 仅限上面的只读探针 |
+| 系统音频授权、拒绝和撤销 | NOT TESTED | 等待手动启用及系统提示 |
+| Tap ASBD、私有聚合设备、实际 IOProc ABL | NOT TESTED | 预期 [1,2] → [2]、Tap 索引 1，尚无实测 |
+| 1 / 0.5 / 0、无原声泄漏、无回环、无麦克风混入 | NOT TESTED | 需要回调计数、数字幅度与人工听感 |
+| 停用及正常退出恢复原声、默认 UID 保持 | NOT TESTED | 分别记录两次结果 |
+| 强退、模拟崩溃及 HAL 分阶段失败回滚 | NOT TESTED | 离线上下文释放测试不覆盖 HAL |
+| §11.2 其余外设、长稳及压力项目 | NOT TESTED | 未开展 |
+
+M1 实机门槛未通过，暂停 M2–M4。
+
+最终版本 Debug / Release 构建成功，XCTest 各 7/7，Debug Address Sanitizer 7/7，均 0 失败。覆盖 ABI、四种交错/平面转换与固定增益、双工映射、同形拒绝、格式拒绝、上下文幂等清理、异常帧数和非有限样本。已打开的初版进程先于同形拒绝修改，正式试听请退出后重开最新构建。

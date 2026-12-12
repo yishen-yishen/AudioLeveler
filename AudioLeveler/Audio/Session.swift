@@ -1,0 +1,171 @@
+import CoreAudio
+import Foundation
+
+struct Mapping {
+    let skip: UInt32
+    let planarIn: Bool
+    let planarOut: Bool
+
+    static func stereo(_ streams: [Stream], _ buffers: [UInt32], first: UInt32, rate: Double) throws -> Bool {
+        if streams.count == 1, streams[0].start == first {
+            try streams[0].validate(rate: rate)
+            let planar = streams[0].format.mFormatFlags & kAudioFormatFlagIsNonInterleaved != 0
+            if buffers == (planar ? [1,1] : [2]) { return planar }
+        } else if streams.count == 2, streams.map(\.start) == [first, first+1], buffers == [1,1] {
+            for s in streams { try s.validate(rate: rate, channels: 1) }
+            return true
+        }
+        throw Fault("无法核实立体声映射 \(buffers)")
+    }
+
+    init(physical: [Stream], physicalBuffers: [UInt32], inputs: [Stream], buffers: [UInt32],
+         outputs: [Stream], destinations: [UInt32], rate: Double) throws {
+        // Only accept the exact physical prefix and a distinct stereo tap suffix.
+        guard physical.count == physicalBuffers.count, buffers.starts(with: physicalBuffers),
+              inputs.count > physical.count else { throw Fault("输入布局不明确") }
+        var first: UInt32 = 1
+        for (i, s) in physical.enumerated() {
+            let n = physicalBuffers[i]
+            guard (1...32).contains(n), s.start == first, inputs[i].start == first,
+                  s.format.mChannelsPerFrame == n, inputs[i].format.mChannelsPerFrame == n else {
+                throw Fault("物理输入边界不明确")
+            }
+            first += n
+        }
+        // Equal-shaped physical and tap streams cannot be distinguished by channel order alone.
+        let suffix = Array(buffers.dropFirst(physicalBuffers.count))
+        guard physicalBuffers.isEmpty || (physicalBuffers == [1] && suffix == [2]) else {
+            throw Fault("双工输入与 Tap 无法安全区分")
+        }
+        skip = UInt32(physicalBuffers.count)
+        planarIn = try Self.stereo(Array(inputs.dropFirst(physical.count)), suffix, first: first, rate: rate)
+        planarOut = try Self.stereo(outputs, destinations, first: 1, rate: rate)
+    }
+}
+
+final class Session {
+    var tap: UInt32 = 0
+    var aggregate: UInt32 = 0
+    var proc: AudioDeviceIOProcID?
+    var context: OpaquePointer?
+    var started = false
+    var uid = ""
+    var tapUID = ""
+    var rate = 0.0
+    var device = HAL(0)
+    var report = ""
+    var lastTick: UInt64 = 0
+    var lastChange = DispatchTime.now()
+
+    func prepare() throws {
+        device = try HAL.current()
+        uid = try device.object(kAudioDevicePropertyDeviceUID)
+        rate = try device.value(kAudioDevicePropertyNominalSampleRate, Double.self)
+        let streams = try device.streams(output)
+        report = "\(try device.object(kAudioObjectPropertyName)) #\(device.id) \(uid)\n\(rate) Hz · \(try device.value(kAudioDevicePropertyBufferFrameSize)) frames\n\(streams)"
+        logHAL.info("\(self.report, privacy: .private)")
+        guard !uid.isEmpty, streams.count == 1 else { throw Fault("需要单一立体声输出流") }
+        _ = try Mapping.stereo(streams, device.channels(output), first: 1, rate: rate)
+        let own = try HAL.ownProcess()
+        let desc = CATapDescription(excludingProcesses: [own], deviceUID: uid, stream: 0)
+        desc.name = "AudioLeveler System Tap"
+        desc.uuid = UUID()
+        desc.isPrivate = true
+        desc.muteBehavior = .mutedWhenTapped
+        var id: UInt32 = 0
+        try check(AudioHardwareCreateProcessTap(desc, &id), "创建 Tap")
+        guard id != 0 else { throw Fault("Tap ID 无效") }
+        tap = id
+        tapUID = try HAL(tap).object(kAudioTapPropertyUID)
+        guard !tapUID.isEmpty else { throw Fault("Tap UID 无效") }
+        let format = try HAL(tap).value(kAudioTapPropertyFormat, AudioStreamBasicDescription.self)
+        report += "\nTap \(format)"
+        try Stream(start: 1, format: format).validate(rate: rate)
+        let config: [String: Any] = [
+            kAudioAggregateDeviceNameKey: "AudioLeveler Private Audio",
+            kAudioAggregateDeviceUIDKey: "local.yishen.AudioLeveler.\(UUID())",
+            kAudioAggregateDeviceIsPrivateKey: true,
+            kAudioAggregateDeviceMainSubDeviceKey: uid,
+            kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: uid]],
+            kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: tapUID, kAudioSubTapDriftCompensationKey: true] as [String: Any]],
+            kAudioAggregateDeviceTapAutoStartKey: true
+        ]
+        id = 0
+        try check(AudioHardwareCreateAggregateDevice(config as CFDictionary, &id), "创建聚合设备")
+        guard id != 0 else { throw Fault("聚合设备 ID 无效") }
+        aggregate = id
+    }
+
+    func verifyDevice() throws {
+        let d = try HAL.current()
+        guard d.id == device.id, try d.object(kAudioDevicePropertyDeviceUID) == uid,
+              try d.value(kAudioDevicePropertyNominalSampleRate, Double.self) == rate else {
+            throw Fault("输出设备或采样率已变化，请重新启用")
+        }
+    }
+
+    func resolve() throws -> Mapping {
+        let a = HAL(aggregate)
+        guard try a.value(kAudioDevicePropertyDeviceIsAlive) == 1,
+              try a.object(kAudioAggregateDevicePropertyMainSubDevice) == uid,
+              try a.object(kAudioAggregateDevicePropertyTapList, [String].self) == [tapUID],
+              try a.ids(kAudioAggregateDevicePropertySubTapList).count == 1,
+              try a.ids(kAudioAggregateDevicePropertyActiveSubDeviceList).count == 1,
+              try a.value(kAudioDevicePropertyNominalSampleRate, Double.self) == rate else {
+            throw Fault("主设备、Tap 或时钟未就绪")
+        }
+        let ins = try a.streams(input), outs = try a.streams(output)
+        let src = try a.channels(input), dst = try a.channels(output)
+        report = String(report.components(separatedBy: "\nABL")[0]) + "\nABL \(src) → \(dst)\n\(ins)\n\(outs)"
+        return try Mapping(physical: device.streams(input), physicalBuffers: device.channels(input),
+                           inputs: ins, buffers: src, outputs: outs, destinations: dst, rate: rate)
+    }
+
+    func start(_ map: Mapping, gain: Float) throws {
+        try verifyDevice()
+        let size: UInt32 = try HAL(aggregate).value(kAudioDevicePropertyBufferFrameSize)
+        guard size > 0, size <= 65536,
+              let c = al_create(map.skip, map.planarIn, map.planarOut, size, UInt32(rate * 0.02)) else {
+            throw Fault("无效缓冲区容量")
+        }
+        context = c
+        al_gain(c, gain)
+        report += "\nTap buffer #\(map.skip) → #0 · \(size) frames"
+        var token: AudioDeviceIOProcID?
+        try check(AudioDeviceCreateIOProcID(aggregate, al_callback(), UnsafeMutableRawPointer(c), &token), "注册 IOProc")
+        guard let token else { throw Fault("缺失 IOProc ID") }
+        proc = token
+        try check(AudioDeviceStart(aggregate, token), "启动 IOProc")
+        started = true
+        lastChange = .now()
+    }
+
+    var ownsResources: Bool { proc != nil || aggregate != 0 || tap != 0 || context != nil }
+
+    func close() -> [String] {
+        var issues = [String]()
+        func cleanup(_ status: OSStatus, _ step: String) -> Bool {
+            do { try check(status, step); return true }
+            catch { issues.append(error.localizedDescription); return false }
+        }
+        if let proc {
+            if started && cleanup(AudioDeviceStop(aggregate, proc), "停止 IOProc") { started = false }
+            if cleanup(AudioDeviceDestroyIOProcID(aggregate, proc), "注销 IOProc") {
+                self.proc = nil
+                started = false
+            }
+        }
+        if aggregate != 0 && cleanup(AudioHardwareDestroyAggregateDevice(aggregate), "销毁聚合设备") { aggregate = 0 }
+        if tap != 0 && cleanup(AudioHardwareDestroyProcessTap(tap), "销毁 Tap") { tap = 0 }
+        if let context, proc == nil {
+            if al_release(context) { self.context = nil } else { issues.append("回调未退出") }
+        }
+        if !uid.isEmpty {
+            do {
+                let current = try HAL.current().object(kAudioDevicePropertyDeviceUID)
+                report += "\n停止后 UID \(current == uid ? "一致" : "变化")"
+            } catch { issues.append(error.localizedDescription) }
+        }
+        return issues
+    }
+}
