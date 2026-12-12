@@ -15,7 +15,7 @@ struct Mapping {
             for s in streams { try s.validate(rate: rate, channels: 1) }
             return true
         }
-        throw Fault("无法核实立体声映射 \(buffers)")
+        throw Fault("无法核实立体声映射：缓冲区 \(buffers)，起始声道 \(streams.map(\.start))，预期 \(first)")
     }
 
     init(physical: [Stream], physicalBuffers: [UInt32], inputs: [Stream], buffers: [UInt32],
@@ -38,8 +38,14 @@ struct Mapping {
             throw Fault("双工输入与 Tap 无法安全区分")
         }
         skip = UInt32(physicalBuffers.count)
-        planarIn = try Self.stereo(Array(inputs.dropFirst(physical.count)), suffix, first: first, rate: rate)
         planarOut = try Self.stereo(outputs, destinations, first: 1, rate: rate)
+        // On output-only Mac mini speakers HAL numbers the sole Tap stream
+        // after the two output channels. Its input ABL index is still zero.
+        if physical.isEmpty, inputs.count == 1, suffix == [2],
+           outputs.count == 1, destinations == [2], inputs[0].start == 3 {
+            first = 3
+        }
+        planarIn = try Self.stereo(Array(inputs.dropFirst(physical.count)), suffix, first: first, rate: rate)
     }
 }
 
