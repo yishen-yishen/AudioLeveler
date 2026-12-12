@@ -188,3 +188,27 @@ extension AudioTests {
         }
     }
 }
+
+extension AudioTests {
+    func testOutputOnlyTapChannelNumbering() throws {
+        func mapping(_ starts: [UInt32], outputStart: UInt32 = 1) throws -> Mapping {
+            try Mapping(physical: [], physicalBuffers: [],
+                        inputs: starts.map { stream($0, 2) }, buffers: starts.map { _ in 2 },
+                        outputs: [stream(outputStart,2)], destinations: [2], rate: 48000)
+        }
+        for channel: UInt32 in [1,3] {
+            let m = try mapping([channel])
+            XCTAssertEqual(m.skip, 0)
+            XCTAssertFalse(m.planarIn)
+            XCTAssertFalse(m.planarOut)
+        }
+        XCTAssertThrowsError(try mapping([2]))
+        XCTAssertThrowsError(try mapping([4]))
+        XCTAssertThrowsError(try mapping([3,5]))
+        XCTAssertThrowsError(try mapping([3], outputStart: 3))
+        let mic = stream(1,1)
+        XCTAssertThrowsError(try Mapping(physical: [mic], physicalBuffers: [1],
+            inputs: [mic,stream(3,2)], buffers: [1,2],
+            outputs: [stream(1,2)], destinations: [2], rate: 48000))
+    }
+}
