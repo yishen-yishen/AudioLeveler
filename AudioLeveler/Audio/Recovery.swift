@@ -65,3 +65,17 @@ struct Recovery {
         desiredEnabled && !asleep && generation == token
     }
 }
+
+struct OverloadWindow {
+    private var start: DispatchTime?
+    private var count = 0
+    mutating func record(_ now: DispatchTime) -> Bool {
+        if let start, now < start + 2 {
+            count += 1
+        } else {
+            start = now
+            count = 1
+        }
+        return count >= 5
+    }
+}

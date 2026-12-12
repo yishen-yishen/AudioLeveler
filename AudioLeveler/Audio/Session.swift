@@ -78,6 +78,34 @@ final class Session {
     var report = ""
     var metrics = ALMetrics()
     var automatic = false
+    private var baseline = [UInt64]()
+    private func layout() throws -> [UInt64] {
+        var result = [UInt64]()
+        for d in [device, HAL(aggregate)] {
+            result.append(UInt64(try d.value(kAudioDevicePropertyBufferFrameSize)))
+            result.append(try d.value(kAudioDevicePropertyNominalSampleRate, Double.self).bitPattern)
+            for scope in [input, output] {
+                let buffers = try d.channels(scope)
+                result.append(UInt64(buffers.count))
+                result += buffers.map(UInt64.init)
+                let ids = try d.ids(kAudioDevicePropertyStreams, scope)
+                result.append(UInt64(ids.count))
+                for id in ids {
+                    let stream = HAL(id)
+                    let f = try stream.value(kAudioStreamPropertyVirtualFormat, AudioStreamBasicDescription.self)
+                    result.append(f.mSampleRate.bitPattern)
+                    let start: UInt32 = try stream.value(kAudioStreamPropertyStartingChannel)
+                    result += [id, start, f.mFormatID, f.mFormatFlags, f.mBytesPerFrame,
+                               f.mChannelsPerFrame, f.mBitsPerChannel, f.mBytesPerPacket,
+                               f.mFramesPerPacket].map(UInt64.init)
+                }
+            }
+        }
+        return result
+    }
+
+    func layoutChanged() throws -> Bool { try layout() != baseline }
+
     var lastTick: UInt64 = 0
     var lastChange = DispatchTime.now()
 
@@ -138,6 +166,7 @@ final class Session {
               try a.value(kAudioDevicePropertyNominalSampleRate, Double.self) == rate else {
             throw Fault("主设备、Tap 或时钟未就绪")
         }
+        baseline = try layout()
         let ins = try a.streams(input), outs = try a.streams(output)
         let src = try a.channels(input), dst = try a.channels(output)
         report = String(report.components(separatedBy: "\nABL")[0]) + "\nABL \(src) → \(dst)\n\(ins)\n\(outs)"
@@ -170,6 +199,7 @@ final class Session {
             try DuplexUsage.selectTap(aggregate, token)
             report += "\n物理输入流已关闭，仅使用 Tap"
         }
+        guard try !layoutChanged() else { throw Fault("启动时设备格式改变") }
         try check(AudioDeviceStart(aggregate, token), "启动 IOProc")
         started = true
         lastChange = .now()
@@ -199,7 +229,7 @@ final class Session {
             do {
                 let current = try HAL.current().object(kAudioDevicePropertyDeviceUID)
                 report += "\n停止后 UID \(current == uid ? "一致" : "变化")"
-            } catch { issues.append(error.localizedDescription) }
+            } catch { report += "\n停止后暂无可核对的默认输出：" + error.localizedDescription }
         }
         return issues
     }

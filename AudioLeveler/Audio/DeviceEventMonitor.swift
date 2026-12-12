@@ -3,7 +3,7 @@ import Foundation
 
 // Listener registration and removal run on the same serial queue as session teardown.
 final class DeviceEventMonitor {
-    enum Event { case route, layout, overload }
+    enum Event { case defaultOutput, route, layout, overload }
     private struct Entry {
         let id: AudioObjectID
         var address: AudioObjectPropertyAddress
@@ -36,7 +36,7 @@ final class DeviceEventMonitor {
     }
 
     func watchRoute() throws {
-        try watch(.system, kAudioHardwarePropertyDefaultOutputDevice, event: .route)
+        try watch(.system, kAudioHardwarePropertyDefaultOutputDevice, event: .defaultOutput)
         try watch(.system, kAudioHardwarePropertyDevices, event: .route)
     }
 

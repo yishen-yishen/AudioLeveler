@@ -54,3 +54,13 @@ final class RecoveryTests: XCTestCase {
         XCTAssertEqual(r.phase, .idle)
     }
 }
+
+extension RecoveryTests {
+    func testOverloadBurst() {
+        var window = OverloadWindow()
+        let start = DispatchTime.now()
+        for _ in 0..<4 { XCTAssertFalse(window.record(start)) }
+        for _ in 0..<4 { XCTAssertFalse(window.record(start + 3)) }
+        XCTAssertTrue(window.record(start + 3))
+    }
+}
