@@ -4,7 +4,7 @@
 using namespace al;
 
 static void testMeter(unsigned rate) {
-    Meter m;
+    Meter m(rate);
     for (unsigned i = 0; i < rate; ++i) {
         float v = std::pow(10., -.3)*std::sin(2*M_PI*1000*i/rate);
         m.add({v,v});

@@ -1,4 +1,5 @@
 #pragma once
+#include "Weighting.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -13,16 +14,20 @@ inline double db(double amplitude) noexcept {
 
 // One entry per 100 ms. Accumulate energy before converting to decibels.
 struct Energy {
-    double sum = 0;
+    double sum = 0, weighted = 0;
     unsigned frames = 0;
 };
 class Meter {
     std::array<Energy, 30> history{};
     Energy partial{};
     unsigned next = 0;
+    Weighting left, right;
 public:
+    explicit Meter(unsigned rate) : left(rate), right(rate) {}
     void add(Stereo x) noexcept {
         partial.sum += (double(x.left)*x.left + double(x.right)*x.right) * .5;
+        double l = left.run(x.left), r = right.run(x.right);
+        partial.weighted += l*l + r*r;
         ++partial.frames;
     }
     void commit() noexcept {
@@ -30,13 +35,22 @@ public:
         partial = {};
         next = (next + 1) % history.size();
     }
-    double rms(unsigned blocks = 4) const noexcept {
+    Energy window(unsigned blocks) const noexcept {
         Energy total{};
         for (unsigned i = 0; i < blocks; ++i) {
             const auto &entry = history[(next + 29 - i) % 30];
             total.sum += entry.sum;
+            total.weighted += entry.weighted;
             total.frames += entry.frames;
         }
+        return total;
+    }
+    double lufs(unsigned blocks) const noexcept {
+        auto total = window(blocks);
+        return total.weighted > 0 ? -.691 + 10*std::log10(total.weighted/total.frames) : -INFINITY;
+    }
+    double rms(unsigned blocks = 4) const noexcept {
+        auto total = window(blocks);
         return total.frames ? db(std::sqrt(total.sum / total.frames)) : -INFINITY;
     }
 };
