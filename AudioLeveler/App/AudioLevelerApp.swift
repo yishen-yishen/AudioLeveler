@@ -54,7 +54,7 @@ struct Panel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("AudioLeveler · M2.1").font(.headline)
+            Text("AudioLeveler · M2.2").font(.headline)
             Text(model.status).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             Picker("处理", selection: $model.automatic) {
                 Text("自动均衡").tag(true)

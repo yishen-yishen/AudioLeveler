@@ -1,6 +1,21 @@
 import Foundation
 
+struct StartupRecovery {
+    private var attempted = false
+
+    // A slow AudioDeviceStart can include a system prompt. No permission
+    // decision is inferred. Never restart an already running stream.
+    mutating func consume(startDuration: UInt64, ticks: UInt64, waited: UInt64) -> Bool {
+        guard !attempted, ticks == 0, startDuration >= 500_000_000,
+              waited >= 2_000_000_000 else { return false }
+        attempted = true
+        return true
+    }
+}
+
 final class Controller {
+    private var recovery = StartupRecovery()
+    private var startDuration: UInt64 = 0
     private let queue = DispatchQueue(label: "local.yishen.AudioLeveler.control")
     private var session: Session?
     private var gain: Float = 1
@@ -23,11 +38,35 @@ final class Controller {
         queue.async {
             guard self.session == nil else { return }
             self.target = target
-            let s = Session()
-            self.session = s
+            self.recovery = StartupRecovery()
+            self.begin()
+        }
+    }
+
+    private func begin() {
+        let s = Session()
+        session = s
+        do {
+            try s.prepare()
+            ready(s, deadline: .now() + 2)
+        } catch { finish(error) }
+    }
+
+    private func retryStartup(_ s: Session) {
+        let issues = s.close()
+        guard issues.isEmpty, !s.ownsResources else {
+            let reason = issues.isEmpty ? "清理未完成，请停用" : issues.joined(separator: " · ")
+            if !s.ownsResources { session = nil }
+            publish(reason, s.report, s.ownsResources)
+            return
+        }
+        publish("首个回调未到达，正在重新连接一次…", s.report, true)
+        // Keep the closed session as a cancellation token until the next start.
+        queue.asyncAfter(deadline: .now() + .milliseconds(500)) {
+            guard self.session === s else { return }
             do {
-                try s.prepare()
-                self.ready(s, deadline: .now() + 2)
+                try s.verifyDevice()
+                self.begin()
             } catch { self.finish(error) }
         }
     }
@@ -42,7 +81,9 @@ final class Controller {
             return
         }
         do {
+            let before = DispatchTime.now()
             try s.start(mapping, gain: gain, target: target)
+            startDuration = s.lastChange.uptimeNanoseconds - before.uptimeNanoseconds
             publish("等待首个回调，请留意系统音频授权提示…", s.report, true)
             monitor(s)
         } catch { finish(error) }
@@ -62,11 +103,15 @@ final class Controller {
                 s.lastTick = ticks
                 s.lastChange = .now()
                 publish("运行中 · 有效回调 \(ticks)", s.report, true)
+            } else if recovery.consume(startDuration: startDuration, ticks: ticks,
+                                       waited: DispatchTime.now().uptimeNanoseconds - s.lastChange.uptimeNanoseconds) {
+                retryStartup(s)
+                return
             } else if DispatchTime.now() > s.lastChange + (ticks == 0 ? 10 : 2) {
                 let running = try HAL(s.aggregate).value(kAudioDevicePropertyDeviceIsRunning)
                 s.report = "AudioDeviceStart 成功 · running=\(running) · 回调=\(ticks)\n" + s.report
                 if ticks == 0 {
-                    throw Fault("10 秒未收到首个回调。请检查系统音频录制权限。若刚更新过 App，请移除旧授权后重试。")
+                    throw Fault("10 秒未收到首个回调。请检查系统音频录制权限。若刚完成授权，请再次启用。若更新后无弹窗，请核对旧授权。")
                 }
                 throw Fault("音频回调中断超过 2 秒，请检查输出设备")
             }

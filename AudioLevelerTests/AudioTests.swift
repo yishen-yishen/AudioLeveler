@@ -161,3 +161,14 @@ extension AudioTests {
         XCTAssertEqual(usage.tap, 1)
     }
 }
+
+extension AudioTests {
+    func testSlowStartupRetriesOnlyOnceBeforeFirstCallback() {
+        var recovery = StartupRecovery()
+        XCTAssertFalse(recovery.consume(startDuration: 50_000_000, ticks: 0, waited: 3_000_000_000))
+        XCTAssertFalse(recovery.consume(startDuration: 6_000_000_000, ticks: 1, waited: 3_000_000_000))
+        XCTAssertFalse(recovery.consume(startDuration: 6_000_000_000, ticks: 0, waited: 100_000_000))
+        XCTAssertTrue(recovery.consume(startDuration: 6_000_000_000, ticks: 0, waited: 2_000_000_000))
+        XCTAssertFalse(recovery.consume(startDuration: 6_000_000_000, ticks: 0, waited: 3_000_000_000))
+    }
+}
