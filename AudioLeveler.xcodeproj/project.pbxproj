@@ -140,6 +140,7 @@
 			<array>
 				<string>000000000000000000000003</string>
 				<string>000000000000000000000005</string>
+				<string>000000000000000000000024</string>
 			</array>
 			<key>buildRules</key>
 			<array/>
@@ -551,6 +552,17 @@
 				<string>000000000000000000000012</string>
 				<string>00000000000000000000001C</string>
 			</array>
+		</dict>
+		<key>000000000000000000000024</key>
+		<dict>
+			<key>buildActionMask</key>
+			<string>2147483647</string>
+			<key>files</key>
+			<array/>
+			<key>isa</key>
+			<string>PBXResourcesBuildPhase</string>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<string>0</string>
 		</dict>
 	</dict>
 	<key>rootObject</key>
