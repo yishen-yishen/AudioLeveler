@@ -61,3 +61,16 @@ extension SettingsTests {
         XCTAssertEqual(m.frames, 480000)
     }
 }
+
+extension SettingsTests {
+    func testDiagnosticSummaryExcludesFreeTextAndIdentifiers() {
+        let s = EngineSnapshot(phase: .failed, status: "secret-status", details: "secret-UID",
+                               enabled: false, device: "secret-name", rate: 48000,
+                               bufferFrames: 512, ticks: 323, generation: 7, errors: 1,
+                               reason: "secret-reason")
+        let summary = s.diagnosticSummary(version: "0.4.0")
+        XCTAssertFalse(summary.contains("secret"))
+        XCTAssertTrue(summary.contains("callbacks=323"))
+        XCTAssertTrue(summary.contains("bufferFrames=512"))
+    }
+}

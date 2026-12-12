@@ -3,6 +3,7 @@ import ServiceManagement
 
 struct Preferences: View {
     @ObservedObject var model: Delegate
+    @State private var copied = false
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }
@@ -53,7 +54,10 @@ struct Preferences: View {
                     LabeledContent("状态", value: model.status)
                     LabeledContent("设备", value: model.device)
                     if let s = model.snapshot {
-                        LabeledContent("会话代数", value: "\(s.generation)")
+                        LabeledContent("会话序号", value: "\(s.generation)")
+                        if s.rate > 0 {
+                            LabeledContent("采样率 / 缓冲区", value: "\(Int(s.rate)) Hz / \(s.bufferFrames) 帧")
+                        }
                         LabeledContent("有效回调 / 异常", value: "\(s.ticks) / \(s.errors)")
                         if !s.reason.isEmpty { LabeledContent("最近重建", value: s.reason) }
                     }
@@ -61,6 +65,17 @@ struct Preferences: View {
                         LabeledContent("已处理", value: "\(Int(Double(m.frames)/rate)) 秒")
                         LabeledContent("峰值 · 输入 → 输出", value: "\(reading(m.inputPeak)) → \(reading(m.outputPeak)) dBFS")
                         LabeledContent("无效样本", value: "\(m.invalid)")
+                    }
+                }
+                if let s = model.snapshot {
+                    Section {
+                        Button(copied ? "已复制诊断摘要" : "复制诊断摘要") {
+                            let board = NSPasteboard.general
+                            board.clearContents()
+                            copied = board.setString(s.diagnosticSummary(version: version), forType: .string)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copied = false }
+                        }
+                        Text("摘要不含设备名称、标识、原始日志或音频内容。").foregroundStyle(.secondary)
                     }
                 }
                 Section("本地设备详情 · 含设备标识") {

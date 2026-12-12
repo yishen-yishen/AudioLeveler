@@ -303,3 +303,16 @@ final class Controller {
         }
     }
 }
+
+extension EngineSnapshot {
+    // Allowlist only structured fields. Never copy the raw HAL text or the device name.
+    func diagnosticSummary(version: String) -> String {
+        """
+        AudioLeveler \(version)
+        \(ProcessInfo.processInfo.operatingSystemVersionString)
+        phase=\(phase) generation=\(generation)
+        sampleRate=\(rate) bufferFrames=\(bufferFrames)
+        callbacks=\(ticks) bufferErrors=\(errors)
+        """
+    }
+}
