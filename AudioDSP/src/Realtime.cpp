@@ -41,7 +41,7 @@ ALDSP *al_dsp_create(uint32_t rate, uint32_t capacity) {
 }
 void al_dsp_destroy(ALDSP *d) { delete d; }
 int al_dsp_publish(ALDSP *d, ALParams p) {
-    return d && p.targetLUFS >= -30 && p.targetLUFS <= -12 && d->params.push(p);
+    return d && p.mode <= 2 && p.compression <= 1 && p.targetLUFS >= -30 && p.targetLUFS <= -12 && d->params.push(p);
 }
 int al_dsp_read(ALDSP *d, ALMetrics *m) {
     return d && m && d->metrics.latest(*m);
@@ -49,7 +49,7 @@ int al_dsp_read(ALDSP *d, ALMetrics *m) {
 int al_dsp_process(ALDSP *d, float *stereo, uint32_t frames) {
     if (!d || !stereo || !frames || frames > d->capacity) return 0;
     ALParams p;
-    if (d->params.latest(p)) d->processor.setTarget(p.targetLUFS);
+    if (d->params.latest(p)) d->processor.configure(p);
     auto &processor = d->processor;
     auto previous = processor.metrics().frames;
     for (uint32_t i=0; i<frames; ++i) {

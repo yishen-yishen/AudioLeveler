@@ -26,14 +26,14 @@ static void testLimiter(unsigned rate) {
     }
 }
 
-static void tone(Processor &p, unsigned rate, double level, double seconds) {
+static void tone(Processor &p, unsigned rate, double level, double seconds, double maxBoost = 12) {
     double amp = std::pow(10.,level/20);
     for (unsigned i=0; i<unsigned(rate*seconds); ++i) {
         float x = amp*std::sin(2*M_PI*1000*i/rate);
         auto y = p.process({x,x});
         assert(y.left == y.right && std::abs(y.left) <= .891252);
     }
-    assert(p.metrics().gainDB >= -24.001 && p.metrics().gainDB <= 12.001);
+    assert(p.metrics().gainDB >= -24.001 && p.metrics().gainDB <= maxBoost+.001);
 }
 
 static void testControl(unsigned rate) {
@@ -75,9 +75,9 @@ static void testBlocks(unsigned rate) {
         auto data = source;
         auto d = al_dsp_create(rate,512);
         assert(d && !al_dsp_process(d,data.data(),513));
-        assert(!al_dsp_publish(d,{NAN}));
-        for (int i=0; i<7; ++i) assert(al_dsp_publish(d,{-20}));
-        assert(!al_dsp_publish(d,{-21}));
+        assert(!al_dsp_publish(d,{NAN,1,1}));
+        for (int i=0; i<7; ++i) assert(al_dsp_publish(d,{-20,1,1}));
+        assert(!al_dsp_publish(d,{-21,1,1}));
         ALMetrics metrics{};
         for (unsigned i=0; i<rate*4;) {
             unsigned n = std::min(rate*4-i,size ? size : (i%511)+1);
@@ -92,8 +92,33 @@ static void testBlocks(unsigned rate) {
     }
 }
 
+static void testCompressor(unsigned rate) {
+    for (double ratio : {1.,2.,4.}) {
+        for (double level : {-24.,-21.,-18.,-15.,-6.}) {
+            Compressor c(rate);
+            float peak = std::pow(10.,level/20);
+            Stereo y{};
+            for (unsigned i=0; i<rate/5; ++i) y = c.process({-peak/2,peak},ratio);
+            double expected = (1-1/ratio)*(level <= -21 ? 0 : level == -18 ? .75 : level+18);
+            assert(std::abs(c.reductionDB()-expected)<.001);
+            assert(y.left == -y.right/2 && std::abs(db(y.right)-level+expected)<.001);
+            for (unsigned i=0; i<rate/4; ++i) c.process({},ratio);
+            assert(std::abs(c.reductionDB()-expected/std::exp(1.))<.002);
+        }
+    }
+    for (unsigned mode=0; mode<3; ++mode) {
+        Processor p(rate);
+        p.configure({-18,mode,1});
+        tone(p,rate,-45,14,presets[mode].boost);
+        assert(std::abs(p.metrics().gainDB-presets[mode].boost)<.1);
+        tone(p,rate,-6,2,presets[mode].boost);
+        assert((p.metrics().compressorDB > 0) == (mode != 0));
+    }
+}
+
 int main() {
     for (unsigned rate : {44100,48000,96000}) {
+        testCompressor(rate);
         testMeter(rate);
         testBlocks(rate);
         testControl(rate);

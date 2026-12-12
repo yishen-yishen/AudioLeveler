@@ -30,7 +30,7 @@ ALContext *al_create(UInt32 skip, bool in, bool out, UInt32 capacity, UInt32 ram
 bool al_prepare_leveler(ALContext *c, UInt32 rate, double target) {
     if (!c || c->dsp || c->scratch) return false;
     c->dsp = al_dsp_create(rate,c->capacity);
-    if (!al_dsp_publish(c->dsp,{target})) return false;
+    if (!al_dsp_publish(c->dsp,{target,1,0})) return false;
     c->scratch = new (std::nothrow) float[2*c->capacity]();
     return c->scratch != nullptr;
 }
