@@ -86,3 +86,47 @@ extension RecoveryTests {
         XCTAssertEqual(statuses.last, "已停用")
     }
 }
+
+extension RecoveryTests {
+    func testReverseRollbackAfterEachAcquisition() throws {
+        for phase in 1...5 {
+            let s = Session()
+            s.tap = 10
+            if phase >= 2 { s.aggregate = 11 }
+            if phase >= 3 { s.context = try XCTUnwrap(al_create(0, false, false, 512, 960)) }
+            if phase >= 4 { s.proc = try XCTUnwrap(al_callback()) }
+            s.started = phase == 5
+            var events = [String]()
+            let calls = Session.Cleanup(
+                stop: { _,_ in events.append("stop"); return 0 },
+                unregister: { _,_ in events.append("unregister"); return 0 },
+                destroyDevice: { _ in events.append("device"); return 0 },
+                destroyTap: { _ in events.append("tap"); return 0 })
+            XCTAssertTrue(s.close(using: calls).isEmpty)
+            XCTAssertFalse(s.ownsResources)
+            XCTAssertTrue(s.close(using: calls).isEmpty)
+            let expected = ["stop","unregister","device","tap"]
+            XCTAssertEqual(events, Array(expected.suffix([1,2,2,3,4][phase-1])))
+        }
+    }
+
+    func testFailedUnregistrationRetainsContext() throws {
+        let s = Session()
+        s.tap = 10
+        s.aggregate = 11
+        s.proc = try XCTUnwrap(al_callback())
+        s.context = try XCTUnwrap(al_create(0, false, false, 512, 960))
+        s.started = true
+        var calls = Session.Cleanup(stop: { _,_ in -1 }, unregister: { _,_ in -2 },
+                                    destroyDevice: { _ in -3 }, destroyTap: { _ in 0 })
+        XCTAssertEqual(s.close(using: calls).count, 3)
+        XCTAssertNotNil(s.context)
+        XCTAssertEqual(s.tap, 0)
+        XCTAssertTrue(s.ownsResources)
+        calls.stop = { _,_ in 0 }
+        calls.unregister = { _,_ in 0 }
+        calls.destroyDevice = { _ in 0 }
+        XCTAssertTrue(s.close(using: calls).isEmpty)
+        XCTAssertFalse(s.ownsResources)
+    }
+}

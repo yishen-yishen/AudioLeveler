@@ -207,21 +207,29 @@ final class Session {
 
     var ownsResources: Bool { proc != nil || aggregate != 0 || tap != 0 || context != nil }
 
-    func close() -> [String] {
+    // Inject only the four HAL teardown calls for deterministic failure tests.
+    struct Cleanup {
+        var stop: (AudioDeviceID, AudioDeviceIOProcID) -> OSStatus = { AudioDeviceStop($0, $1) }
+        var unregister: (AudioDeviceID, AudioDeviceIOProcID) -> OSStatus = AudioDeviceDestroyIOProcID
+        var destroyDevice: (AudioDeviceID) -> OSStatus = AudioHardwareDestroyAggregateDevice
+        var destroyTap: (AudioObjectID) -> OSStatus = AudioHardwareDestroyProcessTap
+    }
+
+    func close(using calls: Cleanup = Cleanup()) -> [String] {
         var issues = [String]()
         func cleanup(_ status: OSStatus, _ step: String) -> Bool {
             do { try check(status, step); return true }
             catch { issues.append(error.localizedDescription); return false }
         }
         if let proc {
-            if started && cleanup(AudioDeviceStop(aggregate, proc), "停止 IOProc") { started = false }
-            if cleanup(AudioDeviceDestroyIOProcID(aggregate, proc), "注销 IOProc") {
+            if started && cleanup(calls.stop(aggregate, proc), "停止 IOProc") { started = false }
+            if cleanup(calls.unregister(aggregate, proc), "注销 IOProc") {
                 self.proc = nil
                 started = false
             }
         }
-        if aggregate != 0 && cleanup(AudioHardwareDestroyAggregateDevice(aggregate), "销毁聚合设备") { aggregate = 0 }
-        if tap != 0 && cleanup(AudioHardwareDestroyProcessTap(tap), "销毁 Tap") { tap = 0 }
+        if aggregate != 0 && cleanup(calls.destroyDevice(aggregate), "销毁聚合设备") { aggregate = 0 }
+        if tap != 0 && cleanup(calls.destroyTap(tap), "销毁 Tap") { tap = 0 }
         if let context, proc == nil {
             if al_release(context) { self.context = nil } else { issues.append("回调未退出") }
         }
