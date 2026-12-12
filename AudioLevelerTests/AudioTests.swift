@@ -149,3 +149,15 @@ extension AudioTests {
         XCTAssertEqual(al_errors(c),0)
     }
 }
+
+extension AudioTests {
+    func testDuplexStreamUsageLayout() throws {
+        let usage = DuplexUsage(proc: try XCTUnwrap(al_callback()))
+        let offset = try XCTUnwrap(MemoryLayout<AudioHardwareIOProcStreamUsage>.offset(of: \.mStreamIsOn))
+        XCTAssertEqual(MemoryLayout<DuplexUsage>.offset(of: \.physical), offset)
+        XCTAssertEqual(MemoryLayout<DuplexUsage>.size, offset + 8)
+        XCTAssertEqual(usage.count, 2)
+        XCTAssertEqual(usage.physical, 0)
+        XCTAssertEqual(usage.tap, 1)
+    }
+}

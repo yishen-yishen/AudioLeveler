@@ -43,6 +43,28 @@ struct Mapping {
     }
 }
 
+// The only supported duplex layout is one physical mono stream followed
+// by one stereo Tap stream. HAL keeps a null buffer for disabled streams.
+struct DuplexUsage {
+    var proc: AudioDeviceIOProcID
+    var count: UInt32 = 2
+    var physical: UInt32 = 0
+    var tap: UInt32 = 1
+
+    static func selectTap(_ id: AudioDeviceID, _ token: AudioDeviceIOProcID) throws {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyIOProcStreamUsage,
+                                                 mScope: input, mElement: kAudioObjectPropertyElementMain)
+        var usage = DuplexUsage(proc: token)
+        var size = UInt32(MemoryLayout<DuplexUsage>.size)
+        try check(AudioObjectSetPropertyData(id, &address, 0, nil, size, &usage), "禁用物理输入流")
+        usage.physical = 1
+        usage.tap = 0
+        try check(AudioObjectGetPropertyData(id, &address, 0, nil, &size, &usage), "核实 Tap 输入流")
+        guard size == MemoryLayout<DuplexUsage>.size, usage.count == 2,
+              usage.physical == 0, usage.tap != 0 else { throw Fault("未能隔离物理输入流") }
+    }
+}
+
 final class Session {
     var tap: UInt32 = 0
     var aggregate: UInt32 = 0
@@ -144,6 +166,10 @@ final class Session {
         try check(AudioDeviceCreateIOProcID(aggregate, al_callback(), UnsafeMutableRawPointer(c), &token), "注册 IOProc")
         guard let token else { throw Fault("缺失 IOProc ID") }
         proc = token
+        if map.skip == 1 {
+            try DuplexUsage.selectTap(aggregate, token)
+            report += "\n物理输入流已关闭，仅使用 Tap"
+        }
         try check(AudioDeviceStart(aggregate, token), "启动 IOProc")
         started = true
         lastChange = .now()
