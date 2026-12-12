@@ -1,38 +1,87 @@
 import SwiftUI
+import ServiceManagement
 
+@MainActor
 final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
     let engine = Controller()
-    @Published var active = false
-    @Published var status = "已停用"
-    @Published var details = ""
+    private let store = SettingsStore(defaults: .standard)
+    private var revision: UInt64 = 1
+    private var terminating = false
+    @Published var settings: AudioSettings {
+        didSet {
+            guard settings != oldValue else { return }
+            store.save(settings)
+            guard active, automatic, settings.targetLUFS != oldValue.targetLUFS ||
+                  settings.mode != oldValue.mode || settings.compression != oldValue.compression ||
+                  settings.boostLimit != oldValue.boostLimit else { return }
+            revision &+= 1
+            engine.adjust(settings.parameters(revision: revision))
+        }
+    }
+    @Published private(set) var snapshot: EngineSnapshot?
+    @Published private(set) var metrics: ALMetrics?
+    @Published private(set) var active = false
+    @Published private(set) var stopping = false
+    @Published private(set) var device = "系统默认输出"
     @Published var automatic = true
-    @Published var mode: UInt32 = 1
-    @Published var compression = true
-    @Published var target = -18.0
-    @Published var levels = "—"
-    @Published var gain: Float = 1
+    @Published var gain: Float = 1 { didSet { engine.setGain(gain) } }
+    @Published var login = SMAppService.mainApp.status
+    @Published var loginError = ""
+    var applying: Bool { active && automatic && metrics?.revision != revision }
+    var running: Bool { active && !stopping && snapshot?.phase == .running }
+    var status: String {
+        if stopping { return "正在停用…" }
+        if running { return applying ? "正在应用参数…" : "运行中" }
+        if active && snapshot?.enabled != true { return "正在启动…" }
+        return snapshot?.status ?? "已停用"
+    }
 
     override init() {
+        settings = store.load()
         super.init()
-        engine.meter = { [weak self] value, rate in
-            guard let value else { self?.levels = "—"; return }
-            func display(_ v: Double) -> String {
-                v.isFinite ? String(format: "%.1f", v) : "−∞"
+        engine.meter = { [weak self] value, _ in self?.metrics = value }
+        engine.update = { [weak self] value in
+            guard let self, !self.terminating else { return }
+            self.snapshot = value
+            if !value.device.isEmpty { self.device = value.device }
+            if !self.stopping {
+                self.active = value.enabled
+                if value.phase == .running { self.settings.lastEnabled = self.automatic }
+                if value.phase == .failed { self.settings.lastEnabled = false }
             }
-            let seconds = Double(value.frames) / rate
-            let window = seconds < 0.4 ? "预热" : seconds < 3 ? "瞬时" : "短时"
-            self?.levels = """
-            \(window) LUFS   \(display(value.inputLUFS)) → \(display(value.outputLUFS))
-            RMS dBFS   \(display(value.inputRMS)) → \(display(value.outputRMS))
-            峰值 dBFS   \(display(value.inputPeak)) → \(display(value.outputPeak))
-            AGC \(display(value.gainDB)) dB    压缩 \(display(value.compressorDB)) dB    限幅 \(display(value.reductionDB)) dB
-            """
         }
-        engine.update = { [weak self] state, report, running in
-            self?.status = state
-            self?.details = report
-            self?.active = running
+    }
+
+    func refreshDevice() {
+        engine.currentOutput { [weak self] name in self?.device = name }
+    }
+
+    func setEnabled(_ on: Bool) {
+        guard !stopping, on != active else { return }
+        if on {
+            active = true
+            metrics = nil
+            engine.setGain(gain)
+            engine.enable(params: automatic ? settings.parameters(revision: revision) : nil)
+        } else {
+            stopping = true
+            settings.lastEnabled = false
+            engine.stop { [weak self] in
+                guard let self else { return }
+                self.active = self.snapshot?.enabled ?? false
+                self.stopping = false
+                self.refreshDevice()
+            }
         }
+    }
+
+    func changeLogin(_ enabled: Bool) {
+        loginError = ""
+        do {
+            if enabled { try SMAppService.mainApp.register() }
+            else { try SMAppService.mainApp.unregister() }
+        } catch { loginError = error.localizedDescription }
+        login = SMAppService.mainApp.status
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -41,12 +90,24 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
                            name: NSWorkspace.willSleepNotification, object: nil)
         center.addObserver(self, selector: #selector(woke(_:)),
                            name: NSWorkspace.didWakeNotification, object: nil)
+        refreshDevice()
+        if !UserDefaults.standard.bool(forKey: "introShown") {
+            let alert = NSAlert()
+            alert.messageText = "从菜单栏开始使用 AudioLeveler"
+            alert.informativeText = "点击菜单栏的波形图标，开启自动均衡。首次启用时，请允许系统音频录制。声音仅在本机实时处理，不保存、不上传。关闭开关即可恢复原声。"
+            alert.addButton(withTitle: "知道了")
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+            UserDefaults.standard.set(true, forKey: "introShown")
+        }
+        if settings.shouldResume { setEnabled(true) }
     }
 
     @objc private func sleepSoon(_ notification: Notification) { engine.willSleep() }
     @objc private func woke(_ notification: Notification) { engine.didWake() }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        terminating = true
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         engine.stop { sender.reply(toApplicationShouldTerminate: true) }
         return .terminateLater
@@ -56,73 +117,12 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
 @main struct AudioLevelerApp: App {
     @NSApplicationDelegateAdaptor(Delegate.self) var delegate
     var body: some Scene {
-        MenuBarExtra("AudioLeveler", systemImage: "waveform") {
+        MenuBarExtra {
             Panel(model: delegate)
+        } label: {
+            Image(systemName: delegate.running ? "waveform.circle.fill" : "waveform")
+                .accessibilityLabel("AudioLeveler，" + delegate.status)
         }.menuBarExtraStyle(.window)
-    }
-}
-
-struct Panel: View {
-    @ObservedObject var model: Delegate
-    var engine: Controller { model.engine }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("AudioLeveler · M3.2").font(.headline)
-            Text(model.status).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-            Picker("处理", selection: $model.automatic) {
-                Text("自动均衡").tag(true)
-                Text("固定增益").tag(false)
-            }.pickerStyle(.segmented).disabled(model.active)
-            if model.automatic {
-                Picker("强度", selection: $model.mode) {
-                    Text("轻度").tag(UInt32(0))
-                    Text("标准").tag(UInt32(1))
-                    Text("强力").tag(UInt32(2))
-                }.pickerStyle(.segmented).disabled(model.active)
-                if model.mode != 0 {
-                    Toggle(model.mode == 1 ? "动态压缩 2:1" : "动态压缩 4:1",
-                           isOn: $model.compression).disabled(model.active)
-                }
-                Stepper("目标 \(Int(model.target)) LUFS", value: $model.target,
-                        in: -30 ... -12, step: 1).disabled(model.active)
-                Text(model.levels).font(.system(.caption, design: .monospaced))
-                Text("停用后可切换模式和目标。固定增益模式不经过限幅。")
-                    .font(.caption).foregroundStyle(.secondary)
-            } else {
-                Picker("固定增益", selection: $model.gain) {
-                    Text("1 直通").tag(Float(1))
-                    Text("0.5").tag(Float(0.5))
-                    Text("0 静音").tag(Float(0))
-                }.pickerStyle(.segmented).onChange(of: model.gain) { _, g in engine.setGain(g) }
-            }
-            Text("仅处理系统声音，不录制或上传。无声时请停用。").font(.caption)
-            if !model.details.isEmpty {
-                ScrollView { Text(model.details).font(.system(.caption, design: .monospaced)).textSelection(.enabled) }
-                    .frame(height: 144)
-            }
-            HStack {
-                Button(model.active ? "停用" : "启用") {
-                    if model.active {
-                        model.status = "停止中…"
-                        engine.stop()
-                    } else {
-                        model.active = true
-                        model.status = "启动中，请留意系统授权提示…"
-                        engine.setGain(model.gain)
-                        let params = ALParams(targetLUFS: model.target, mode: model.mode,
-                                              compression: model.compression && model.mode != 0 ? 1 : 0, boostLimit: 15, revision: 0)
-                        engine.enable(params: model.automatic ? params : nil)
-                    }
-                }
-                Button("权限设置") {
-                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
-                        NSWorkspace.shared.open(url)
-                    }
-                }
-                Spacer()
-                Button("退出") { NSApp.terminate(nil) }
-            }
-        }.padding().frame(width: 370)
+        Settings { Preferences(model: delegate) }
     }
 }

@@ -72,9 +72,9 @@ extension RecoveryTests {
         let unexpected = expectation(description: "stale start")
         unexpected.isInverted = true
         var statuses = [String]()
-        engine.update = { status, _, _ in
+        engine.update = { snapshot in
             if statuses.last == "已停用" { unexpected.fulfill() }
-            statuses.append(status)
+            statuses.append(snapshot.status)
         }
         engine.willSleep()
         engine.enable()

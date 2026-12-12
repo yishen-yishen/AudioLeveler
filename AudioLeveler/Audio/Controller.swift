@@ -19,6 +19,20 @@ struct StartupRecovery {
     }
 }
 
+struct EngineSnapshot {
+    let phase: Recovery.Phase
+    let status: String
+    let details: String
+    let enabled: Bool
+    let device: String
+    let rate: Double
+    let bufferFrames: UInt32
+    let ticks: UInt64
+    let generation: UInt64
+    let errors: UInt64
+    let reason: String
+}
+
 final class Controller {
     private var startup = StartupRecovery()
     private var state = Recovery()
@@ -33,12 +47,26 @@ final class Controller {
     private var overloads = OverloadWindow()
     private var lastReport = ""
     var meter: (ALMetrics?, Double) -> Void = { _,_ in }
-    var update: (String, String, Bool) -> Void = { _,_,_ in }
+    private var reason = ""
+    private var lastErrors: UInt64 = 0
+    var update: (EngineSnapshot) -> Void = { _ in }
+
+    func currentOutput(_ receive: @escaping (String) -> Void) {
+        queue.async {
+            let name = (try? HAL.current().object(kAudioObjectPropertyName)) ?? "无可用输出"
+            DispatchQueue.main.async { receive(name) }
+        }
+    }
 
     private func publish(_ status: String) {
         let report = session?.report ?? lastReport
         let enabled = state.desiredEnabled || session != nil
-        DispatchQueue.main.async { self.update(status, report, enabled) }
+        let snapshot = EngineSnapshot(phase: state.phase, status: status, details: report,
+            enabled: enabled, device: session?.deviceName ?? "", rate: session?.rate ?? 0,
+            bufferFrames: session?.bufferFrames ?? 0, ticks: session?.lastTick ?? 0,
+            generation: state.generation, errors: lastErrors + (session?.context.map { al_errors($0) } ?? 0),
+            reason: reason)
+        DispatchQueue.main.async { self.update(snapshot) }
     }
 
     func setGain(_ value: Float) {
@@ -70,6 +98,8 @@ final class Controller {
             self.startup = StartupRecovery()
             self.state.enable()
             self.lastReport = ""
+            self.reason = ""
+            self.lastErrors = 0
             if self.state.asleep { self.publish("睡眠中"); return }
             self.begin()
         }
@@ -205,6 +235,7 @@ final class Controller {
 
     private func schedule(_ reason: String, delay: Int) {
         guard releaseSession() else { return }
+        self.reason = reason
         let token = state.generation
         logHAL.info("重建 generation=\(token) \(reason, privacy: .private)")
         publish("重新连接 · " + reason)
@@ -220,6 +251,7 @@ final class Controller {
         devices = nil
         DispatchQueue.main.async { self.meter(nil, 0) }
         guard let s = session else { return true }
+        if let c = s.context { lastErrors += al_errors(c) }
         let issues = s.close()
         lastReport = s.report
         if !s.ownsResources { session = nil }

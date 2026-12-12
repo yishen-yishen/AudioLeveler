@@ -82,6 +82,8 @@ final class Session {
     var rate = 0.0
     var device = HAL(0)
     var report = ""
+    var deviceName = ""
+    var bufferFrames: UInt32 = 0
     var metrics = ALMetrics()
     var automatic = false
     private var baseline = [UInt64]()
@@ -120,7 +122,8 @@ final class Session {
         uid = try device.object(kAudioDevicePropertyDeviceUID)
         rate = try device.value(kAudioDevicePropertyNominalSampleRate, Double.self)
         let streams = try device.streams(output)
-        report = "\(try device.object(kAudioObjectPropertyName)) #\(device.id) \(uid)\n\(rate) Hz · \(try device.value(kAudioDevicePropertyBufferFrameSize)) frames\n\(streams)"
+        deviceName = try device.object(kAudioObjectPropertyName)
+        report = "\(deviceName) #\(device.id) \(uid)\n\(rate) Hz · \(try device.value(kAudioDevicePropertyBufferFrameSize)) frames\n\(streams)"
         logHAL.info("\(self.report, privacy: .private)")
         guard !uid.isEmpty, streams.count == 1 else { throw Fault("需要单一立体声输出流") }
         _ = try Mapping.stereo(streams, device.channels(output), first: 1, rate: rate)
@@ -187,6 +190,7 @@ final class Session {
               let c = al_create(map.skip, map.planarIn, map.planarOut, size, UInt32(rate * 0.02)) else {
             throw Fault("无效缓冲区容量")
         }
+        bufferFrames = size
         context = c
         if let params {
             guard rate.rounded() == rate, al_prepare_leveler(c, UInt32(rate), params) else {
