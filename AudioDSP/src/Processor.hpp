@@ -1,0 +1,84 @@
+#pragma once
+#include "Leveler.hpp"
+
+namespace al {
+struct Metrics {
+    double inputRMS, outputRMS, inputLUFS, outputLUFS;
+    double gainDB, reductionDB, inputPeak, outputPeak;
+    uint64_t frames, invalid;
+};
+
+class Processor {
+    Meter input, output;
+    Limiter limiter;
+    unsigned rate, untilUpdate, block = 0, quiet = 0, warm = 0;
+    uint64_t frames = 0, invalid = 0;
+    double gainDB = 0, gain = 1, step = 0;
+    double peakIn = 0, peakOut = 0;
+    double target = -18;
+    Metrics latest{};
+
+    void control(unsigned elapsed) noexcept {
+        double desired = gainDB;
+        double tau = 3;
+        if (input.rms() < -55) {
+            if (quiet < 20) ++quiet;
+            if (quiet >= 20) {
+                desired = 0;
+                warm = 0;
+            }
+        } else {
+            quiet = 0;
+            warm = std::min(30u, warm+1);
+            if (warm >= 4) {
+                double momentary = input.lufs(4);
+                double measured = warm < 30 ? momentary : input.lufs(30);
+                if (momentary > measured + 6) measured = momentary;
+                if (std::isfinite(measured)) {
+                    double error = target - measured;
+                    desired = std::copysign(std::max(0.,std::abs(error)-1.5),error);
+                    desired = std::clamp(desired,-24.,12.);
+                    tau = desired < gainDB ? .25 : 2.;
+                }
+            }
+        }
+        double alpha = -std::expm1(-double(elapsed)/rate/tau);
+        gainDB += alpha*(desired-gainDB);
+        // Carry fractional frames through the 10 Hz control clock.
+        uint64_t tick = (frames*10 + 9) / rate;
+        untilUpdate = (tick+1)*rate/10 - frames;
+        step = (std::pow(10.,gainDB/20)-gain) / untilUpdate;
+    }
+public:
+    explicit Processor(unsigned hz) : input(hz), output(hz), limiter(hz), rate(hz), untilUpdate(hz/10) {}
+    void setTarget(double value) noexcept {
+        if (std::isfinite(value) && value >= -30 && value <= -12) target = value;
+    }
+    const Metrics &metrics() const noexcept { return latest; }
+
+    Stereo process(Stereo x) noexcept {
+        for (auto p : {&x.left,&x.right}) {
+            if (!std::isfinite(*p) || std::abs(*p) > 1e30f) { *p = 0; ++invalid; }
+        }
+        input.add(x);
+        peakIn = std::max({peakIn,std::abs(double(x.left)),std::abs(double(x.right))});
+        gain += step;
+        Stereo y = limiter.process({float(x.left*gain),float(x.right*gain)});
+        output.add(y);
+        peakOut = std::max({peakOut,std::abs(double(y.left)),std::abs(double(y.right))});
+        ++frames;
+        ++block;
+        if (--untilUpdate == 0) {
+            input.commit();
+            output.commit();
+            unsigned window = frames < rate*3 ? 4 : 30;
+            latest = {input.rms(),output.rms(),input.lufs(window),output.lufs(window),
+                      db(gain),limiter.reduction(),db(peakIn),db(peakOut),frames,invalid};
+            control(block);
+            block = 0;
+            peakIn = peakOut = 0;
+        }
+        return y;
+    }
+};
+}

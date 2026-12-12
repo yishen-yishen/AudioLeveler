@@ -1,4 +1,4 @@
-#include "Leveler.hpp"
+#include "Processor.hpp"
 #include <cassert>
 #include <cstdio>
 using namespace al;
@@ -26,9 +26,50 @@ static void testLimiter(unsigned rate) {
     }
 }
 
+static void tone(Processor &p, unsigned rate, double level, double seconds) {
+    double amp = std::pow(10.,level/20);
+    for (unsigned i=0; i<unsigned(rate*seconds); ++i) {
+        float x = amp*std::sin(2*M_PI*1000*i/rate);
+        auto y = p.process({x,x});
+        assert(y.left == y.right && std::abs(y.left) <= .891252);
+    }
+    assert(p.metrics().gainDB >= -24.001 && p.metrics().gainDB <= 12.001);
+}
+
+static void testControl(unsigned rate) {
+    for (double level : {-26.,-18.,-10.}) {
+        Processor p(rate);
+        tone(p,rate,level,12);
+        assert(std::abs(p.metrics().outputLUFS+18) <= 2);
+    }
+    Processor p(rate);
+    tone(p,rate,-68,4);
+    assert(p.metrics().gainDB == 0);
+    tone(p,rate,-28,12);
+    double before = p.metrics().gainDB;
+    tone(p,rate,-10,1);
+    double after = p.metrics().gainDB;
+    tone(p,rate,-10,5);
+    double loud = p.metrics().gainDB;
+    tone(p,rate,-28,1);
+    assert(before > 7 && after < -4 && p.metrics().gainDB-loud < before-after);
+    std::printf("step gains %.2f -> %.2f / %.2f -> %.2f dB\n",before,after,loud,p.metrics().gainDB);
+    tone(p,rate,-45,12);
+    assert(p.metrics().gainDB > 11.8);
+    for (unsigned i=0; i<10*rate; ++i) {
+        auto y = p.process({});
+        if (i>rate/100) assert(y.left == 0 && y.right == 0);
+    }
+    assert(std::abs(p.metrics().gainDB)<1 && p.metrics().outputRMS == -INFINITY);
+    p.process({NAN,INFINITY});
+    tone(p,rate,15,5);
+    assert(p.metrics().invalid == 2 && p.metrics().gainDB < -23.9);
+}
+
 int main() {
     for (unsigned rate : {44100,48000,96000}) {
         testMeter(rate);
+        testControl(rate);
         testLimiter(rate);
         std::printf("%u Hz OK\n", rate);
     }
