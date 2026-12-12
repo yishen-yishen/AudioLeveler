@@ -55,3 +55,9 @@ M1 实机门槛未通过，暂停 M2–M4。
 - 0375ae0 Release 安装到 /Applications，旧 M2.1 备份位于 build/backups/AudioLeveler-M2.1-20261212-2136.zip，压缩包检验通过。新签名和可执行文件比对通过，仅重置本应用系统音频授权。
 - 工作区 Debug、Release、Debug ASan 各 18/18。独立 git archive Release 构建成功，加载测试包时 dyld 等待文件操作，等待结束后 Xcode 和直接 xctest 均 18/18 通过。三采样率离线 ASan/UBSan 通过，libebur128 最大偏差 4.29e-8 LU。
 - 21:37:39 触发系统授权，首次启动及紧接的一次自动重试没有成功，21:37:55 报错。21:38:54 与 21:39:00 两次手动启用均出现 Started 和后续 Stopped。仅凭日志无法确认听感。实机多轮启停、设备拔插、强退、睡眠唤醒及长稳待验收。
+
+### M3.2 内建扬声器
+
+用户在切换至 Mac mini Speakers 时报告“无法核实立体声映射 [2]”。实测 BuiltInSpeakerDevice 无输入，输出和聚合 Tap 均为 48 kHz 双声道 Float32。聚合输出起始声道 1、输入起始声道 3。旧代码回归测试确实失败。修复后同机非静音探针通过 Session.resolve，未启动 IO，详细数据见 M3.md。
+
+已校验旧版备份 build/backups/AudioLeveler-M3-20261212-2144.zip。已安装 71b686b Release，核对签名和二进制，单独重置本应用 AudioCapture 并启动。实际听感与探针结果分别记录。
