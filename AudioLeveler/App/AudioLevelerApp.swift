@@ -5,10 +5,27 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
     @Published var active = false
     @Published var status = "已停用"
     @Published var details = ""
+    @Published var automatic = true
+    @Published var target = -18.0
+    @Published var levels = "—"
     @Published var gain: Float = 1
 
     override init() {
         super.init()
+        engine.meter = { [weak self] value, rate in
+            guard let value else { self?.levels = "—"; return }
+            func display(_ v: Double) -> String {
+                v.isFinite ? String(format: "%.1f", v) : "−∞"
+            }
+            let seconds = Double(value.frames) / rate
+            let window = seconds < 0.4 ? "预热" : seconds < 3 ? "瞬时" : "短时"
+            self?.levels = """
+            \(window) LUFS   \(display(value.inputLUFS)) → \(display(value.outputLUFS))
+            RMS dBFS   \(display(value.inputRMS)) → \(display(value.outputRMS))
+            峰值 dBFS   \(display(value.inputPeak)) → \(display(value.outputPeak))
+            AGC \(display(value.gainDB)) dB    限幅衰减 \(display(value.reductionDB)) dB
+            """
+        }
         engine.update = { [weak self] state, report, running in
             self?.status = state
             self?.details = report
@@ -37,13 +54,25 @@ struct Panel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("AudioLeveler · M1").font(.headline)
+            Text("AudioLeveler · M2").font(.headline)
             Text(model.status).textSelection(.enabled)
-            Picker("固定增益", selection: $model.gain) {
-                Text("1 直通").tag(Float(1))
-                Text("0.5").tag(Float(0.5))
-                Text("0 静音").tag(Float(0))
-            }.pickerStyle(.segmented).onChange(of: model.gain) { _, g in engine.setGain(g) }
+            Picker("处理", selection: $model.automatic) {
+                Text("自动均衡").tag(true)
+                Text("固定增益").tag(false)
+            }.pickerStyle(.segmented).disabled(model.active)
+            if model.automatic {
+                Stepper("目标 \(Int(model.target)) LUFS", value: $model.target,
+                        in: -30 ... -12, step: 1).disabled(model.active)
+                Text(model.levels).font(.system(.caption, design: .monospaced))
+                Text("停用后可切换模式和目标。固定增益模式不经过限幅。")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else {
+                Picker("固定增益", selection: $model.gain) {
+                    Text("1 直通").tag(Float(1))
+                    Text("0.5").tag(Float(0.5))
+                    Text("0 静音").tag(Float(0))
+                }.pickerStyle(.segmented).onChange(of: model.gain) { _, g in engine.setGain(g) }
+            }
             Text("仅实时处理系统播放声音，不录制或上传。若无声请停用，并检查系统设置 → 隐私与安全性 → 屏幕与系统音频录制。").font(.caption)
             if !model.details.isEmpty {
                 ScrollView { Text(model.details).font(.system(.caption, design: .monospaced)).textSelection(.enabled) }
@@ -58,7 +87,7 @@ struct Panel: View {
                         model.active = true
                         model.status = "启动中，请留意系统授权提示…"
                         engine.setGain(model.gain)
-                        engine.enable()
+                        engine.enable(target: model.automatic ? model.target : nil)
                     }
                 }
                 Spacer()
