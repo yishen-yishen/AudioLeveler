@@ -61,3 +61,5 @@ M1 实机门槛未通过，暂停 M2–M4。
 用户在切换至 Mac mini Speakers 时报告“无法核实立体声映射 [2]”。实测 BuiltInSpeakerDevice 无输入，输出和聚合 Tap 均为 48 kHz 双声道 Float32。聚合输出起始声道 1、输入起始声道 3。旧代码回归测试确实失败。修复后同机非静音探针通过 Session.resolve，未启动 IO，详细数据见 M3.md。
 
 已校验旧版备份 build/backups/AudioLeveler-M3-20261212-2144.zip。已安装 71b686b Release，核对签名和二进制，单独重置本应用 AudioCapture 并启动。实际听感与探针结果分别记录。
+
+用户确认 M3.2 内建扬声器实机测试正常。多轮设备切换、强退、长稳等未逐项确认的测试继续保留。
