@@ -10,7 +10,7 @@ class Processor {
     double ratio = 1;
     Limiter limiter;
     unsigned rate, untilUpdate, block = 0, quiet = 0, warm = 0;
-    uint64_t frames = 0, invalid = 0;
+    uint64_t frames = 0, invalid = 0, revision = 0;
     double gainDB = 0, gain = 1, step = 0;
     double peakIn = 0, peakOut = 0;
     double target = -18;
@@ -53,6 +53,8 @@ public:
         if (p.mode > 2 || !(p.targetLUFS >= -30 && p.targetLUFS <= -12)) return;
         target = p.targetLUFS;
         preset = presets[p.mode];
+        preset.boost = std::min(preset.boost, double(p.boostLimit));
+        revision = p.revision;
         ratio = p.compression ? preset.ratio : 1;
     }
     const ALMetrics &metrics() const noexcept { return latest; }
@@ -80,7 +82,7 @@ public:
             output.commit();
             unsigned window = frames < rate*3 ? 4 : 30;
             latest = {input.rms(),output.rms(),input.lufs(window),output.lufs(window),
-                      db(gain),limiter.reduction(),db(peakIn),db(peakOut),compressor.reductionDB(),frames,invalid};
+                      db(gain),limiter.reduction(),db(peakIn),db(peakOut),compressor.reductionDB(),frames,invalid,revision};
             control(block);
             block = 0;
             peakIn = peakOut = 0;

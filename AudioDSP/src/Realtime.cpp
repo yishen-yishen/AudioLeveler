@@ -41,7 +41,7 @@ ALDSP *al_dsp_create(uint32_t rate, uint32_t capacity) {
 }
 void al_dsp_destroy(ALDSP *d) { delete d; }
 int al_dsp_publish(ALDSP *d, ALParams p) {
-    return d && p.mode <= 2 && p.compression <= 1 && p.targetLUFS >= -30 && p.targetLUFS <= -12 && d->params.push(p);
+    return d && p.boostLimit <= 15 && p.mode <= 2 && p.compression <= 1 && p.targetLUFS >= -30 && p.targetLUFS <= -12 && d->params.push(p);
 }
 int al_dsp_read(ALDSP *d, ALMetrics *m) {
     return d && m && d->metrics.latest(*m);

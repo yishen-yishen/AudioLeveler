@@ -12,7 +12,7 @@ int main() {
     constexpr unsigned rate = 48000, frames = 256, seconds = 1800;
     constexpr unsigned blocks = seconds*rate/frames;
     ALDSP *d = al_dsp_create(rate, frames);
-    if (!d || !al_dsp_publish(d,{-18,1,1})) return 1;
+    if (!d || !al_dsp_publish(d,{-18,1,1,15,0})) return 1;
     std::vector<double> times(blocks);
     std::array<float,2*frames> buf{}, source{};
     for (unsigned i = 0; i < frames; ++i) {

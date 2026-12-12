@@ -75,9 +75,9 @@ static void testBlocks(unsigned rate) {
         auto data = source;
         auto d = al_dsp_create(rate,512);
         assert(d && !al_dsp_process(d,data.data(),513));
-        assert(!al_dsp_publish(d,{NAN,1,1}));
-        for (int i=0; i<7; ++i) assert(al_dsp_publish(d,{-20,1,1}));
-        assert(!al_dsp_publish(d,{-21,1,1}));
+        assert(!al_dsp_publish(d,{NAN,1,1,15,0}));
+        for (int i=0; i<7; ++i) assert(al_dsp_publish(d,{-20,1,1,15,0}));
+        assert(!al_dsp_publish(d,{-21,1,1,15,0}));
         ALMetrics metrics{};
         for (unsigned i=0; i<rate*4;) {
             unsigned n = std::min(rate*4-i,size ? size : (i%511)+1);
@@ -108,7 +108,7 @@ static void testCompressor(unsigned rate) {
     }
     for (unsigned mode=0; mode<3; ++mode) {
         Processor p(rate);
-        p.configure({-18,mode,1});
+        p.configure({-18,mode,1,15,0});
         tone(p,rate,-45,14,presets[mode].boost);
         assert(std::abs(p.metrics().gainDB-presets[mode].boost)<.1);
         tone(p,rate,-6,2,presets[mode].boost);

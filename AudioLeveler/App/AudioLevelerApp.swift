@@ -111,7 +111,7 @@ struct Panel: View {
                         model.status = "启动中，请留意系统授权提示…"
                         engine.setGain(model.gain)
                         let params = ALParams(targetLUFS: model.target, mode: model.mode,
-                                              compression: model.compression && model.mode != 0 ? 1 : 0)
+                                              compression: model.compression && model.mode != 0 ? 1 : 0, boostLimit: 15, revision: 0)
                         engine.enable(params: model.automatic ? params : nil)
                     }
                 }

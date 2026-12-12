@@ -29,6 +29,7 @@ final class Controller {
     private var devices: DeviceEventMonitor?
     private var gain: Float = 1
     private var params: ALParams?
+    private var pending: ALParams?
     private var overloads = OverloadWindow()
     private var lastReport = ""
     var meter: (ALMetrics?, Double) -> Void = { _,_ in }
@@ -47,9 +48,24 @@ final class Controller {
         }
     }
 
+    func adjust(_ value: ALParams) {
+        queue.async {
+            guard self.state.desiredEnabled, self.params != nil else { return }
+            self.params = value
+            self.pending = value
+            self.flushParameters()
+        }
+    }
+
+    private func flushParameters() {
+        guard let pending, let c = session?.context, session?.automatic == true else { return }
+        if al_update(c, pending) != 0 { self.pending = nil }
+    }
+
     func enable(params: ALParams? = nil) {
         queue.async {
             guard self.session == nil, !self.state.desiredEnabled else { return }
+            self.pending = nil
             self.params = params
             self.startup = StartupRecovery()
             self.state.enable()
@@ -104,6 +120,7 @@ final class Controller {
             try watcher.watchOverload(HAL(s.aggregate))
             let before = DispatchTime.now()
             try s.start(mapping, gain: gain, params: params)
+            pending = nil
             startDuration = s.lastChange.uptimeNanoseconds - before.uptimeNanoseconds
             publish("等待首个回调，请留意系统音频授权提示…")
             monitor(s)
@@ -136,6 +153,7 @@ final class Controller {
         do { try s.verifyDevice() } catch { rebuildRoute(); return }
         let ticks = al_ticks(c)
         guard al_errors(c) == 0 else { reconnect("回调缓冲区异常 ×\(al_errors(c))"); return }
+        flushParameters()
         if s.automatic && al_metrics(c, &s.metrics) != 0 {
             let snapshot = s.metrics, rate = s.rate
             DispatchQueue.main.async { self.meter(snapshot, rate) }

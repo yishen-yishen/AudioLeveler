@@ -47,3 +47,11 @@ struct SettingsStore {
         defaults.set(data, forKey: Self.key)
     }
 }
+
+extension AudioSettings {
+    func parameters(revision: UInt64) -> ALParams {
+        ALParams(targetLUFS: targetLUFS, mode: mode.rawValue,
+                 compression: compression && mode != .gentle ? 1 : 0,
+                 boostLimit: UInt32(effectiveBoost), revision: revision)
+    }
+}

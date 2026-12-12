@@ -34,6 +34,9 @@ bool al_prepare_leveler(ALContext *c, UInt32 rate, ALParams params) {
     c->scratch = new (std::nothrow) float[2*c->capacity]();
     return c->scratch != nullptr;
 }
+int al_update(ALContext *c, ALParams params) {
+    return c && al_dsp_publish(c->dsp,params);
+}
 int al_metrics(ALContext *c, ALMetrics *metrics) {
     return c && al_dsp_read(c->dsp,metrics);
 }

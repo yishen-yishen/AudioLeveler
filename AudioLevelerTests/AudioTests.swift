@@ -118,7 +118,7 @@ extension AudioTests {
     func testAutomaticIOProc() throws {
         let c = try XCTUnwrap(al_create(1, false, true, 512, 960))
         defer { XCTAssertTrue(al_release(c)) }
-        XCTAssertTrue(al_prepare_leveler(c, 48000, ALParams(targetLUFS: -18, mode: 1, compression: 0)))
+        XCTAssertTrue(al_prepare_leveler(c, 48000, ALParams(targetLUFS: -18, mode: 1, compression: 0, boostLimit: 15, revision: 0)))
         let src = AudioBufferList.allocate(maximumBuffers: 2)
         let dst = AudioBufferList.allocate(maximumBuffers: 2)
         defer {
@@ -178,8 +178,8 @@ extension AudioTests {
         for mode: UInt32 in 0...2 {
             let dsp = try XCTUnwrap(al_dsp_create(48000, 4800))
             defer { al_dsp_destroy(dsp) }
-            XCTAssertEqual(al_dsp_publish(dsp, ALParams(targetLUFS: -18, mode: 3, compression: 1)), 0)
-            XCTAssertEqual(al_dsp_publish(dsp, ALParams(targetLUFS: -18, mode: mode, compression: 1)), 1)
+            XCTAssertEqual(al_dsp_publish(dsp, ALParams(targetLUFS: -18, mode: 3, compression: 1, boostLimit: 15, revision: 0)), 0)
+            XCTAssertEqual(al_dsp_publish(dsp, ALParams(targetLUFS: -18, mode: mode, compression: 1, boostLimit: 15, revision: 0)), 1)
             var samples = [Float](repeating: 1, count: 9600)
             XCTAssertEqual(al_dsp_process(dsp, &samples, 4800), 1)
             var m = ALMetrics()

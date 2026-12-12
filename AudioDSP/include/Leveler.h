@@ -6,11 +6,11 @@ extern "C" {
 #endif
 
 typedef struct ALDSP ALDSP;
-typedef struct { double targetLUFS; uint32_t mode, compression; } ALParams;
+typedef struct { double targetLUFS; uint32_t mode, compression, boostLimit; uint64_t revision; } ALParams;
 typedef struct {
     double inputRMS, outputRMS, inputLUFS, outputLUFS;
     double gainDB, reductionDB, inputPeak, outputPeak, compressorDB;
-    uint64_t frames, invalid;
+    uint64_t frames, invalid, revision;
 } ALMetrics;
 
 ALDSP *al_dsp_create(uint32_t rate, uint32_t capacity);
