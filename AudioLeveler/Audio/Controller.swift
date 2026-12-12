@@ -3,6 +3,12 @@ import Foundation
 struct StartupRecovery {
     private var attempted = false
 
+    // A prompt may return before the HAL route can start. The original
+    // attempt and its immediate retry can both have zero callbacks.
+    func shouldRetrySilentStart(ticks: UInt64, waited: UInt64, retries: Int) -> Bool {
+        attempted && ticks == 0 && retries > 0 && retries < 3 && waited >= 4_000_000_000
+    }
+
     // A slow AudioDeviceStart can include a system prompt. No permission
     // decision is inferred. Never restart an already running stream.
     mutating func consume(startDuration: UInt64, ticks: UInt64, waited: UInt64) -> Bool {
@@ -135,13 +141,21 @@ final class Controller {
             DispatchQueue.main.async { self.meter(snapshot, rate) }
         }
         if ticks != s.lastTick {
-            if s.lastTick == 0 { state.running(uid: s.uid) }
+            if s.lastTick == 0 {
+                startup = StartupRecovery()
+                state.running(uid: s.uid)
+            }
             s.lastTick = ticks
             s.lastChange = .now()
             publish("运行中 · 有效回调 \(ticks)")
         } else if startup.consume(startDuration: startDuration, ticks: ticks,
                                   waited: DispatchTime.now().uptimeNanoseconds - s.lastChange.uptimeNanoseconds) {
-            reconnect("等待首次授权后重新连接")
+            reconnect("启动较慢，未收到回调")
+            return
+        } else if startup.shouldRetrySilentStart(ticks: ticks,
+                    waited: DispatchTime.now().uptimeNanoseconds - s.lastChange.uptimeNanoseconds,
+                    retries: state.retries) {
+            reconnect("仍未收到首个回调")
             return
         } else if DispatchTime.now() > s.lastChange + (ticks == 0 ? 10 : 2) {
             do {

@@ -130,3 +130,21 @@ extension RecoveryTests {
         XCTAssertFalse(s.ownsResources)
     }
 }
+
+extension RecoveryTests {
+    func testSlowStartFollowUpUsesSharedBudget() {
+        var startup = StartupRecovery()
+        var state = Recovery()
+        state.enable()
+        XCTAssertFalse(startup.shouldRetrySilentStart(ticks: 0, waited: 5_000_000_000, retries: 1))
+        XCTAssertTrue(startup.consume(startDuration: 3_000_000_000, ticks: 0, waited: 2_000_000_000))
+        XCTAssertEqual(state.nextRetry(), 500)
+        for delay in [1000, 2000] {
+            XCTAssertFalse(startup.shouldRetrySilentStart(ticks: 0, waited: 3_999_999_999, retries: state.retries))
+            XCTAssertFalse(startup.shouldRetrySilentStart(ticks: 1, waited: 5_000_000_000, retries: state.retries))
+            XCTAssertTrue(startup.shouldRetrySilentStart(ticks: 0, waited: 4_000_000_000, retries: state.retries))
+            XCTAssertEqual(state.nextRetry(), delay)
+        }
+        XCTAssertFalse(startup.shouldRetrySilentStart(ticks: 0, waited: 5_000_000_000, retries: state.retries))
+    }
+}
