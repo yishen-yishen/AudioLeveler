@@ -54,8 +54,8 @@ struct Panel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("AudioLeveler · M2").font(.headline)
-            Text(model.status).textSelection(.enabled)
+            Text("AudioLeveler · M2.1").font(.headline)
+            Text(model.status).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             Picker("处理", selection: $model.automatic) {
                 Text("自动均衡").tag(true)
                 Text("固定增益").tag(false)
@@ -73,7 +73,7 @@ struct Panel: View {
                     Text("0 静音").tag(Float(0))
                 }.pickerStyle(.segmented).onChange(of: model.gain) { _, g in engine.setGain(g) }
             }
-            Text("仅实时处理系统播放声音，不录制或上传。若无声请停用，并检查系统设置 → 隐私与安全性 → 屏幕与系统音频录制。").font(.caption)
+            Text("仅处理系统声音，不录制或上传。无声时请停用。").font(.caption)
             if !model.details.isEmpty {
                 ScrollView { Text(model.details).font(.system(.caption, design: .monospaced)).textSelection(.enabled) }
                     .frame(height: 144)
@@ -88,6 +88,11 @@ struct Panel: View {
                         model.status = "启动中，请留意系统授权提示…"
                         engine.setGain(model.gain)
                         engine.enable(target: model.automatic ? model.target : nil)
+                    }
+                }
+                Button("权限设置") {
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
+                        NSWorkspace.shared.open(url)
                     }
                 }
                 Spacer()

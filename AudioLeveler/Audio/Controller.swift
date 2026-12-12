@@ -43,6 +43,7 @@ final class Controller {
         }
         do {
             try s.start(mapping, gain: gain, target: target)
+            publish("等待首个回调，请留意系统音频授权提示…", s.report, true)
             monitor(s)
         } catch { finish(error) }
     }
@@ -61,8 +62,13 @@ final class Controller {
                 s.lastTick = ticks
                 s.lastChange = .now()
                 publish("运行中 · 有效回调 \(ticks)", s.report, true)
-            } else if DispatchTime.now() > s.lastChange + 2 {
-                throw Fault("未收到有效回调，请检查设备与授权")
+            } else if DispatchTime.now() > s.lastChange + (ticks == 0 ? 10 : 2) {
+                let running = try HAL(s.aggregate).value(kAudioDevicePropertyDeviceIsRunning)
+                s.report = "AudioDeviceStart 成功 · running=\(running) · 回调=\(ticks)\n" + s.report
+                if ticks == 0 {
+                    throw Fault("10 秒未收到首个回调。请检查系统音频录制权限。若刚更新过 App，请移除旧授权后重试。")
+                }
+                throw Fault("音频回调中断超过 2 秒，请检查输出设备")
             }
             queue.asyncAfter(deadline: .now() + .milliseconds(100)) { self.monitor(s) }
         } catch { finish(error) }
