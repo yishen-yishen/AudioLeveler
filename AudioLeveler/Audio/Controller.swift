@@ -4,6 +4,8 @@ final class Controller {
     private let queue = DispatchQueue(label: "local.yishen.AudioLeveler.control")
     private var session: Session?
     private var gain: Float = 1
+    private var target: Double?
+    var meter: (ALMetrics?, Double) -> Void = { _,_ in }
     var update: (String, String, Bool) -> Void = { _,_,_ in }
 
     private func publish(_ status: String, _ report: String, _ enabled: Bool) {
@@ -17,9 +19,10 @@ final class Controller {
         }
     }
 
-    func enable() {
+    func enable(target: Double? = nil) {
         queue.async {
             guard self.session == nil else { return }
+            self.target = target
             let s = Session()
             self.session = s
             do {
@@ -39,7 +42,7 @@ final class Controller {
             return
         }
         do {
-            try s.start(mapping, gain: gain)
+            try s.start(mapping, gain: gain, target: target)
             monitor(s)
         } catch { finish(error) }
     }
@@ -50,6 +53,10 @@ final class Controller {
             try s.verifyDevice()
             let ticks = al_ticks(c)
             guard al_errors(c) == 0 else { throw Fault("回调缓冲区异常 ×\(al_errors(c))") }
+            if s.automatic && al_metrics(c, &s.metrics) != 0 {
+                let snapshot = s.metrics
+                DispatchQueue.main.async { self.meter(snapshot, s.rate) }
+            }
             if ticks != s.lastTick {
                 s.lastTick = ticks
                 s.lastChange = .now()
@@ -57,12 +64,13 @@ final class Controller {
             } else if DispatchTime.now() > s.lastChange + 2 {
                 throw Fault("未收到有效回调，请检查设备与授权")
             }
-            queue.asyncAfter(deadline: .now() + .milliseconds(250)) { self.monitor(s) }
+            queue.asyncAfter(deadline: .now() + .milliseconds(100)) { self.monitor(s) }
         } catch { finish(error) }
     }
 
     private func finish(_ error: Error? = nil) {
         guard let s = session else { return }
+        DispatchQueue.main.async { self.meter(nil, 0) }
         let issues = [error?.localizedDescription].compactMap { $0 } + s.close()
         if !s.ownsResources { session = nil }
         let status = issues.isEmpty ? "已停用" : issues.joined(separator: " · ")

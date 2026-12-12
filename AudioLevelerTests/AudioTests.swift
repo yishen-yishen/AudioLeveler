@@ -113,3 +113,39 @@ extension AudioTests {
         XCTAssertEqual(result.prefix(4), [0,0,-0.25,0.5])
     }
 }
+
+extension AudioTests {
+    func testAutomaticIOProc() throws {
+        let c = try XCTUnwrap(al_create(1, false, true, 512, 960))
+        defer { XCTAssertTrue(al_release(c)) }
+        XCTAssertTrue(al_prepare_leveler(c, 48000, -18))
+        let src = AudioBufferList.allocate(maximumBuffers: 2)
+        let dst = AudioBufferList.allocate(maximumBuffers: 2)
+        defer {
+            src.unsafeMutablePointer.deallocate()
+            dst.unsafeMutablePointer.deallocate()
+        }
+        var data = (0..<1024).map { Float($0 % 2 == 0 ? 2 : -1) }
+        var result = [Float](repeating: 0, count: 1024)
+        data.withUnsafeMutableBytes { x in
+            result.withUnsafeMutableBytes { y in
+                src[0] = AudioBuffer(mNumberChannels: 1, mDataByteSize: 2048, mData: nil)
+                src[1] = AudioBuffer(mNumberChannels: 2, mDataByteSize: 4096, mData: x.baseAddress)
+                for i in 0...1 {
+                    dst[i] = AudioBuffer(mNumberChannels: 1, mDataByteSize: 2048, mData: y.baseAddress?.advanced(by: i*2048))
+                }
+                for _ in 0..<10 {
+                    XCTAssertEqual(al_render(0,nil,src.unsafePointer,nil,dst.unsafeMutablePointer,nil,UnsafeMutableRawPointer(c)),0)
+                }
+            }
+        }
+        var metrics = ALMetrics()
+        XCTAssertEqual(al_metrics(c,&metrics),1)
+        XCTAssertEqual(metrics.frames,4800)
+        XCTAssertEqual(metrics.outputPeak,-1,accuracy:0.001)
+        XCTAssertEqual(metrics.inputPeak,6.0206,accuracy:0.001)
+        XCTAssertEqual(result[0],0.89125,accuracy:0.0001)
+        XCTAssertEqual(result[512],-result[0]/2)
+        XCTAssertEqual(al_errors(c),0)
+    }
+}

@@ -14,11 +14,28 @@ struct ALContext {
     std::atomic<UInt64> ticks{0}, errors{0}, active{0};
     float gain = 0, target = 0;
     UInt32 remaining = 0;
+    ALDSP *dsp = nullptr;
+    float *scratch = nullptr;
+    ~ALContext() {
+        al_dsp_destroy(dsp);
+        delete[] scratch;
+    }
 };
 
 ALContext *al_create(UInt32 skip, bool in, bool out, UInt32 capacity, UInt32 ramp) {
     if (skip > 128 || !capacity || !ramp) return nullptr;
     return new (std::nothrow) ALContext{skip, capacity, ramp, in, out};
+}
+// Called once before IOProc registration. The session owns all allocations.
+bool al_prepare_leveler(ALContext *c, UInt32 rate, double target) {
+    if (!c || c->dsp || c->scratch) return false;
+    c->dsp = al_dsp_create(rate,c->capacity);
+    if (!al_dsp_publish(c->dsp,{target})) return false;
+    c->scratch = new (std::nothrow) float[2*c->capacity]();
+    return c->scratch != nullptr;
+}
+int al_metrics(ALContext *c, ALMetrics *metrics) {
+    return c && al_dsp_read(c->dsp,metrics);
 }
 void al_gain(ALContext *c, float g) {
     if (g == 0 || g == .5f || g == 1) c->requested.store(g, std::memory_order_relaxed);
@@ -57,6 +74,22 @@ OSStatus al_render(AudioDeviceID, const AudioTimeStamp *, const AudioBufferList 
     const auto n = frames(in, c->skip, c->planarIn);
     if (!n || n > c->capacity || n != frames(out, 0, c->planarOut)) {
         ++c->errors;
+    } else if (c->dsp) {
+        for (UInt32 ch=0; ch<2; ++ch) {
+            auto src = static_cast<const float *>(in->mBuffers[c->skip+(c->planarIn ? ch : 0)].mData);
+            for (UInt32 i=0; i<n; ++i)
+                c->scratch[2*i+ch] = src[c->planarIn ? i : 2*i+ch];
+        }
+        if (al_dsp_process(c->dsp,c->scratch,n)) {
+            for (UInt32 ch=0; ch<2; ++ch) {
+                auto dst = static_cast<float *>(out->mBuffers[c->planarOut ? ch : 0].mData);
+                for (UInt32 i=0; i<n; ++i)
+                    dst[c->planarOut ? i : 2*i+ch] = c->scratch[2*i+ch];
+            }
+            ++c->ticks;
+        } else {
+            ++c->errors;
+        }
     } else {
         const auto g = c->requested.load(std::memory_order_relaxed);
         if (g != c->target) {

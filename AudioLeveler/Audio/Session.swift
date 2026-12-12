@@ -54,6 +54,8 @@ final class Session {
     var rate = 0.0
     var device = HAL(0)
     var report = ""
+    var metrics = ALMetrics()
+    var automatic = false
     var lastTick: UInt64 = 0
     var lastChange = DispatchTime.now()
 
@@ -121,7 +123,7 @@ final class Session {
                            inputs: ins, buffers: src, outputs: outs, destinations: dst, rate: rate)
     }
 
-    func start(_ map: Mapping, gain: Float) throws {
+    func start(_ map: Mapping, gain: Float, target: Double?) throws {
         try verifyDevice()
         let size: UInt32 = try HAL(aggregate).value(kAudioDevicePropertyBufferFrameSize)
         guard size > 0, size <= 65536,
@@ -129,7 +131,14 @@ final class Session {
             throw Fault("无效缓冲区容量")
         }
         context = c
-        al_gain(c, gain)
+        if let target {
+            guard rate.rounded() == rate, al_prepare_leveler(c, UInt32(rate), target) else {
+                throw Fault("无法初始化自动响度处理器")
+            }
+            automatic = true
+        } else {
+            al_gain(c, gain)
+        }
         report += "\nTap buffer #\(map.skip) → #0 · \(size) frames"
         var token: AudioDeviceIOProcID?
         try check(AudioDeviceCreateIOProcID(aggregate, al_callback(), UnsafeMutableRawPointer(c), &token), "注册 IOProc")

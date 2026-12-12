@@ -41,7 +41,7 @@ class Processor {
         gainDB += alpha*(desired-gainDB);
         // Carry fractional frames through the 10 Hz control clock.
         uint64_t tick = (frames*10 + 9) / rate;
-        untilUpdate = (tick+1)*rate/10 - frames;
+        untilUpdate = static_cast<unsigned>((tick+1)*rate/10 - frames);
         step = (std::pow(10.,gainDB/20)-gain) / untilUpdate;
     }
 public:
@@ -59,6 +59,11 @@ public:
         peakIn = std::max({peakIn,std::abs(double(x.left)),std::abs(double(x.right))});
         gain += step;
         Stereo y = limiter.process({float(x.left*gain),float(x.right*gain)});
+        if (frames < rate/50) {
+            float fade = float(frames+1)/(rate/50);
+            y.left *= fade;
+            y.right *= fade;
+        }
         output.add(y);
         peakOut = std::max({peakOut,std::abs(double(y.left)),std::abs(double(y.right))});
         ++frames;
