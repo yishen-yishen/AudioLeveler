@@ -35,7 +35,19 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
         }
     }
 
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let center = NSWorkspace.shared.notificationCenter
+        center.addObserver(self, selector: #selector(sleepSoon(_:)),
+                           name: NSWorkspace.willSleepNotification, object: nil)
+        center.addObserver(self, selector: #selector(woke(_:)),
+                           name: NSWorkspace.didWakeNotification, object: nil)
+    }
+
+    @objc private func sleepSoon(_ notification: Notification) { engine.willSleep() }
+    @objc private func woke(_ notification: Notification) { engine.didWake() }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
         engine.stop { sender.reply(toApplicationShouldTerminate: true) }
         return .terminateLater
     }

@@ -213,6 +213,25 @@ final class Controller {
         publish(error?.localizedDescription ?? "已停用")
     }
 
+    func willSleep() {
+        queue.async {
+            self.state.sleep()
+            self.route?.close()
+            self.route = nil
+            self.overloads = OverloadWindow()
+            if self.state.desiredEnabled && self.releaseSession() {
+                self.publish("睡眠中 · 已释放音频接管")
+            }
+        }
+    }
+
+    func didWake() {
+        queue.async {
+            guard self.state.wake() else { return }
+            self.schedule("唤醒后重新查询默认输出", delay: 500)
+        }
+    }
+
     func stop(then completion: (() -> Void)? = nil) {
         queue.async {
             self.finish()
