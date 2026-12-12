@@ -27,10 +27,10 @@ ALContext *al_create(UInt32 skip, bool in, bool out, UInt32 capacity, UInt32 ram
     return new (std::nothrow) ALContext{skip, capacity, ramp, in, out};
 }
 // Called once before IOProc registration. The session owns all allocations.
-bool al_prepare_leveler(ALContext *c, UInt32 rate, double target) {
+bool al_prepare_leveler(ALContext *c, UInt32 rate, ALParams params) {
     if (!c || c->dsp || c->scratch) return false;
     c->dsp = al_dsp_create(rate,c->capacity);
-    if (!al_dsp_publish(c->dsp,{target,1,0})) return false;
+    if (!al_dsp_publish(c->dsp,params)) return false;
     c->scratch = new (std::nothrow) float[2*c->capacity]();
     return c->scratch != nullptr;
 }

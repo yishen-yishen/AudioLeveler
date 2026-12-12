@@ -19,7 +19,7 @@ final class Controller {
     private let queue = DispatchQueue(label: "local.yishen.AudioLeveler.control")
     private var session: Session?
     private var gain: Float = 1
-    private var target: Double?
+    private var params: ALParams?
     var meter: (ALMetrics?, Double) -> Void = { _,_ in }
     var update: (String, String, Bool) -> Void = { _,_,_ in }
 
@@ -34,10 +34,10 @@ final class Controller {
         }
     }
 
-    func enable(target: Double? = nil) {
+    func enable(params: ALParams? = nil) {
         queue.async {
             guard self.session == nil else { return }
-            self.target = target
+            self.params = params
             self.recovery = StartupRecovery()
             self.begin()
         }
@@ -82,7 +82,7 @@ final class Controller {
         }
         do {
             let before = DispatchTime.now()
-            try s.start(mapping, gain: gain, target: target)
+            try s.start(mapping, gain: gain, params: params)
             startDuration = s.lastChange.uptimeNanoseconds - before.uptimeNanoseconds
             publish("等待首个回调，请留意系统音频授权提示…", s.report, true)
             monitor(s)

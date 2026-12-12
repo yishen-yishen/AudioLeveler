@@ -145,7 +145,7 @@ final class Session {
                            inputs: ins, buffers: src, outputs: outs, destinations: dst, rate: rate)
     }
 
-    func start(_ map: Mapping, gain: Float, target: Double?) throws {
+    func start(_ map: Mapping, gain: Float, params: ALParams?) throws {
         try verifyDevice()
         let size: UInt32 = try HAL(aggregate).value(kAudioDevicePropertyBufferFrameSize)
         guard size > 0, size <= 65536,
@@ -153,8 +153,8 @@ final class Session {
             throw Fault("无效缓冲区容量")
         }
         context = c
-        if let target {
-            guard rate.rounded() == rate, al_prepare_leveler(c, UInt32(rate), target) else {
+        if let params {
+            guard rate.rounded() == rate, al_prepare_leveler(c, UInt32(rate), params) else {
                 throw Fault("无法初始化自动响度处理器")
             }
             automatic = true

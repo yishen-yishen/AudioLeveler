@@ -6,6 +6,8 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
     @Published var status = "已停用"
     @Published var details = ""
     @Published var automatic = true
+    @Published var mode: UInt32 = 1
+    @Published var compression = true
     @Published var target = -18.0
     @Published var levels = "—"
     @Published var gain: Float = 1
@@ -23,7 +25,7 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
             \(window) LUFS   \(display(value.inputLUFS)) → \(display(value.outputLUFS))
             RMS dBFS   \(display(value.inputRMS)) → \(display(value.outputRMS))
             峰值 dBFS   \(display(value.inputPeak)) → \(display(value.outputPeak))
-            AGC \(display(value.gainDB)) dB    限幅衰减 \(display(value.reductionDB)) dB
+            AGC \(display(value.gainDB)) dB    压缩 \(display(value.compressorDB)) dB    限幅 \(display(value.reductionDB)) dB
             """
         }
         engine.update = { [weak self] state, report, running in
@@ -54,13 +56,22 @@ struct Panel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("AudioLeveler · M2.2").font(.headline)
+            Text("AudioLeveler · M3").font(.headline)
             Text(model.status).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             Picker("处理", selection: $model.automatic) {
                 Text("自动均衡").tag(true)
                 Text("固定增益").tag(false)
             }.pickerStyle(.segmented).disabled(model.active)
             if model.automatic {
+                Picker("强度", selection: $model.mode) {
+                    Text("轻度").tag(UInt32(0))
+                    Text("标准").tag(UInt32(1))
+                    Text("强力").tag(UInt32(2))
+                }.pickerStyle(.segmented).disabled(model.active)
+                if model.mode != 0 {
+                    Toggle(model.mode == 1 ? "动态压缩 2:1" : "动态压缩 4:1",
+                           isOn: $model.compression).disabled(model.active)
+                }
                 Stepper("目标 \(Int(model.target)) LUFS", value: $model.target,
                         in: -30 ... -12, step: 1).disabled(model.active)
                 Text(model.levels).font(.system(.caption, design: .monospaced))
@@ -87,7 +98,9 @@ struct Panel: View {
                         model.active = true
                         model.status = "启动中，请留意系统授权提示…"
                         engine.setGain(model.gain)
-                        engine.enable(target: model.automatic ? model.target : nil)
+                        let params = ALParams(targetLUFS: model.target, mode: model.mode,
+                                              compression: model.compression && model.mode != 0 ? 1 : 0)
+                        engine.enable(params: model.automatic ? params : nil)
                     }
                 }
                 Button("权限设置") {

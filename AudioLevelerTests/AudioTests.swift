@@ -118,7 +118,7 @@ extension AudioTests {
     func testAutomaticIOProc() throws {
         let c = try XCTUnwrap(al_create(1, false, true, 512, 960))
         defer { XCTAssertTrue(al_release(c)) }
-        XCTAssertTrue(al_prepare_leveler(c, 48000, -18))
+        XCTAssertTrue(al_prepare_leveler(c, 48000, ALParams(targetLUFS: -18, mode: 1, compression: 0)))
         let src = AudioBufferList.allocate(maximumBuffers: 2)
         let dst = AudioBufferList.allocate(maximumBuffers: 2)
         defer {
@@ -170,5 +170,21 @@ extension AudioTests {
         XCTAssertFalse(recovery.consume(startDuration: 6_000_000_000, ticks: 0, waited: 100_000_000))
         XCTAssertTrue(recovery.consume(startDuration: 6_000_000_000, ticks: 0, waited: 2_000_000_000))
         XCTAssertFalse(recovery.consume(startDuration: 6_000_000_000, ticks: 0, waited: 3_000_000_000))
+    }
+}
+
+extension AudioTests {
+    func testPresetsThroughABI() throws {
+        for mode: UInt32 in 0...2 {
+            let dsp = try XCTUnwrap(al_dsp_create(48000, 4800))
+            defer { al_dsp_destroy(dsp) }
+            XCTAssertEqual(al_dsp_publish(dsp, ALParams(targetLUFS: -18, mode: 3, compression: 1)), 0)
+            XCTAssertEqual(al_dsp_publish(dsp, ALParams(targetLUFS: -18, mode: mode, compression: 1)), 1)
+            var samples = [Float](repeating: 1, count: 9600)
+            XCTAssertEqual(al_dsp_process(dsp, &samples, 4800), 1)
+            var m = ALMetrics()
+            XCTAssertEqual(al_dsp_read(dsp, &m), 1)
+            XCTAssertEqual(m.compressorDB, [0, 9, 13.5][Int(mode)], accuracy: 0.01)
+        }
     }
 }
