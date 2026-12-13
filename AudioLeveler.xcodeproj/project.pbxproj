@@ -1,571 +1,378 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-	<key>archiveVersion</key>
-	<string>1</string>
-	<key>classes</key>
-	<dict/>
-	<key>objectVersion</key>
-	<string>77</string>
-	<key>objects</key>
-	<dict>
-		<key>000000000000000000000001</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileSystemSynchronizedRootGroup</string>
-			<key>path</key>
-			<string>AudioLeveler/App</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>000000000000000000000002</key>
-		<dict>
-			<key>explicitFileType</key>
-			<string>wrapper.application</string>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>path</key>
-			<string>AudioLeveler.app</string>
-			<key>sourceTree</key>
-			<string>BUILT_PRODUCTS_DIR</string>
-		</dict>
-		<key>000000000000000000000003</key>
-		<dict>
-			<key>files</key>
-			<array/>
-			<key>isa</key>
-			<string>PBXSourcesBuildPhase</string>
-		</dict>
-		<key>000000000000000000000004</key>
-		<dict>
-			<key>fileRef</key>
-			<string>00000000000000000000000C</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>000000000000000000000005</key>
-		<dict>
-			<key>files</key>
-			<array>
-				<string>000000000000000000000004</string>
-			</array>
-			<key>isa</key>
-			<string>PBXFrameworksBuildPhase</string>
-		</dict>
-		<key>000000000000000000000006</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXTargetDependency</string>
-			<key>target</key>
-			<string>000000000000000000000012</string>
-		</dict>
-		<key>000000000000000000000007</key>
-		<dict>
-			<key>buildSettings</key>
-			<dict>
-				<key>ENABLE_APP_SANDBOX</key>
-				<string>NO</string>
-				<key>ENABLE_HARDENED_RUNTIME</key>
-				<string>YES</string>
-				<key>ENABLE_TESTABILITY</key>
-				<string>YES</string>
-				<key>GCC_OPTIMIZATION_LEVEL</key>
-				<string>0</string>
-				<key>INFOPLIST_FILE</key>
-				<string>Info.plist</string>
-				<key>OTHER_LDFLAGS</key>
-				<array>
-					<string>-lc++</string>
-				</array>
-				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
-				<string>local.yishen.AudioLeveler</string>
-				<key>SWIFT_OBJC_BRIDGING_HEADER</key>
-				<string>AudioDSP/include/AudioDSP.h</string>
-				<key>SWIFT_OPTIMIZATION_LEVEL</key>
-				<string>-Onone</string>
-			</dict>
-			<key>isa</key>
-			<string>XCBuildConfiguration</string>
-			<key>name</key>
-			<string>Debug</string>
-		</dict>
-		<key>000000000000000000000008</key>
-		<dict>
-			<key>buildSettings</key>
-			<dict>
-				<key>ENABLE_APP_SANDBOX</key>
-				<string>NO</string>
-				<key>ENABLE_HARDENED_RUNTIME</key>
-				<string>YES</string>
-				<key>ENABLE_TESTABILITY</key>
-				<string>YES</string>
-				<key>GCC_OPTIMIZATION_LEVEL</key>
-				<string>s</string>
-				<key>INFOPLIST_FILE</key>
-				<string>Info.plist</string>
-				<key>OTHER_LDFLAGS</key>
-				<array>
-					<string>-lc++</string>
-				</array>
-				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
-				<string>local.yishen.AudioLeveler</string>
-				<key>SWIFT_OBJC_BRIDGING_HEADER</key>
-				<string>AudioDSP/include/AudioDSP.h</string>
-				<key>SWIFT_OPTIMIZATION_LEVEL</key>
-				<string>-O</string>
-			</dict>
-			<key>isa</key>
-			<string>XCBuildConfiguration</string>
-			<key>name</key>
-			<string>Release</string>
-		</dict>
-		<key>000000000000000000000009</key>
-		<dict>
-			<key>buildConfigurations</key>
-			<array>
-				<string>000000000000000000000007</string>
-				<string>000000000000000000000008</string>
-			</array>
-			<key>defaultConfigurationName</key>
-			<string>Release</string>
-			<key>isa</key>
-			<string>XCConfigurationList</string>
-		</dict>
-		<key>00000000000000000000000A</key>
-		<dict>
-			<key>buildConfigurationList</key>
-			<string>000000000000000000000009</string>
-			<key>buildPhases</key>
-			<array>
-				<string>000000000000000000000003</string>
-				<string>000000000000000000000005</string>
-				<string>000000000000000000000024</string>
-			</array>
-			<key>buildRules</key>
-			<array/>
-			<key>dependencies</key>
-			<array>
-				<string>000000000000000000000006</string>
-			</array>
-			<key>fileSystemSynchronizedGroups</key>
-			<array>
-				<string>000000000000000000000001</string>
-				<string>00000000000000000000001D</string>
-			</array>
-			<key>isa</key>
-			<string>PBXNativeTarget</string>
-			<key>name</key>
-			<string>AudioLeveler</string>
-			<key>productName</key>
-			<string>AudioLeveler</string>
-			<key>productReference</key>
-			<string>000000000000000000000002</string>
-			<key>productType</key>
-			<string>com.apple.product-type.application</string>
-		</dict>
-		<key>00000000000000000000000B</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileSystemSynchronizedRootGroup</string>
-			<key>path</key>
-			<string>AudioDSP</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>00000000000000000000000C</key>
-		<dict>
-			<key>explicitFileType</key>
-			<string>archive.ar</string>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>path</key>
-			<string>libAudioDSP.a</string>
-			<key>sourceTree</key>
-			<string>BUILT_PRODUCTS_DIR</string>
-		</dict>
-		<key>00000000000000000000000D</key>
-		<dict>
-			<key>files</key>
-			<array/>
-			<key>isa</key>
-			<string>PBXSourcesBuildPhase</string>
-		</dict>
-		<key>00000000000000000000000E</key>
-		<dict>
-			<key>files</key>
-			<array/>
-			<key>isa</key>
-			<string>PBXFrameworksBuildPhase</string>
-		</dict>
-		<key>00000000000000000000000F</key>
-		<dict>
-			<key>buildSettings</key>
-			<dict>
-				<key>GCC_OPTIMIZATION_LEVEL</key>
-				<string>0</string>
-				<key>HEADER_SEARCH_PATHS</key>
-				<string>AudioDSP/include</string>
-				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
-				<string>local.yishen.AudioDSP</string>
-				<key>SKIP_INSTALL</key>
-				<string>YES</string>
-				<key>SWIFT_OPTIMIZATION_LEVEL</key>
-				<string>-Onone</string>
-			</dict>
-			<key>isa</key>
-			<string>XCBuildConfiguration</string>
-			<key>name</key>
-			<string>Debug</string>
-		</dict>
-		<key>000000000000000000000010</key>
-		<dict>
-			<key>buildSettings</key>
-			<dict>
-				<key>GCC_OPTIMIZATION_LEVEL</key>
-				<string>s</string>
-				<key>HEADER_SEARCH_PATHS</key>
-				<string>AudioDSP/include</string>
-				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
-				<string>local.yishen.AudioDSP</string>
-				<key>SKIP_INSTALL</key>
-				<string>YES</string>
-				<key>SWIFT_OPTIMIZATION_LEVEL</key>
-				<string>-O</string>
-			</dict>
-			<key>isa</key>
-			<string>XCBuildConfiguration</string>
-			<key>name</key>
-			<string>Release</string>
-		</dict>
-		<key>000000000000000000000011</key>
-		<dict>
-			<key>buildConfigurations</key>
-			<array>
-				<string>00000000000000000000000F</string>
-				<string>000000000000000000000010</string>
-			</array>
-			<key>defaultConfigurationName</key>
-			<string>Release</string>
-			<key>isa</key>
-			<string>XCConfigurationList</string>
-		</dict>
-		<key>000000000000000000000012</key>
-		<dict>
-			<key>buildConfigurationList</key>
-			<string>000000000000000000000011</string>
-			<key>buildPhases</key>
-			<array>
-				<string>00000000000000000000000D</string>
-				<string>00000000000000000000000E</string>
-			</array>
-			<key>buildRules</key>
-			<array/>
-			<key>dependencies</key>
-			<array/>
-			<key>fileSystemSynchronizedGroups</key>
-			<array>
-				<string>00000000000000000000000B</string>
-			</array>
-			<key>isa</key>
-			<string>PBXNativeTarget</string>
-			<key>name</key>
-			<string>AudioDSP</string>
-			<key>productName</key>
-			<string>AudioDSP</string>
-			<key>productReference</key>
-			<string>00000000000000000000000C</string>
-			<key>productType</key>
-			<string>com.apple.product-type.library.static</string>
-		</dict>
-		<key>000000000000000000000013</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileSystemSynchronizedRootGroup</string>
-			<key>path</key>
-			<string>AudioLevelerTests</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>000000000000000000000014</key>
-		<dict>
-			<key>explicitFileType</key>
-			<string>wrapper.cfbundle</string>
-			<key>isa</key>
-			<string>PBXFileReference</string>
-			<key>path</key>
-			<string>AudioLevelerTests.xctest</string>
-			<key>sourceTree</key>
-			<string>BUILT_PRODUCTS_DIR</string>
-		</dict>
-		<key>000000000000000000000015</key>
-		<dict>
-			<key>files</key>
-			<array/>
-			<key>isa</key>
-			<string>PBXSourcesBuildPhase</string>
-		</dict>
-		<key>000000000000000000000016</key>
-		<dict>
-			<key>fileRef</key>
-			<string>00000000000000000000000C</string>
-			<key>isa</key>
-			<string>PBXBuildFile</string>
-		</dict>
-		<key>000000000000000000000017</key>
-		<dict>
-			<key>files</key>
-			<array>
-				<string>000000000000000000000016</string>
-			</array>
-			<key>isa</key>
-			<string>PBXFrameworksBuildPhase</string>
-		</dict>
-		<key>000000000000000000000018</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXTargetDependency</string>
-			<key>target</key>
-			<string>00000000000000000000000A</string>
-		</dict>
-		<key>000000000000000000000019</key>
-		<dict>
-			<key>buildSettings</key>
-			<dict>
-				<key>GCC_OPTIMIZATION_LEVEL</key>
-				<string>0</string>
-				<key>GENERATE_INFOPLIST_FILE</key>
-				<string>YES</string>
-				<key>OTHER_LDFLAGS</key>
-				<array>
-					<string>-lc++</string>
-				</array>
-				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
-				<string>local.yishen.AudioLevelerTests</string>
-				<key>SWIFT_OBJC_BRIDGING_HEADER</key>
-				<string>AudioDSP/include/AudioDSP.h</string>
-				<key>SWIFT_OPTIMIZATION_LEVEL</key>
-				<string>-Onone</string>
-			</dict>
-			<key>isa</key>
-			<string>XCBuildConfiguration</string>
-			<key>name</key>
-			<string>Debug</string>
-		</dict>
-		<key>00000000000000000000001A</key>
-		<dict>
-			<key>buildSettings</key>
-			<dict>
-				<key>GCC_OPTIMIZATION_LEVEL</key>
-				<string>s</string>
-				<key>GENERATE_INFOPLIST_FILE</key>
-				<string>YES</string>
-				<key>OTHER_LDFLAGS</key>
-				<array>
-					<string>-lc++</string>
-				</array>
-				<key>PRODUCT_BUNDLE_IDENTIFIER</key>
-				<string>local.yishen.AudioLevelerTests</string>
-				<key>SWIFT_OBJC_BRIDGING_HEADER</key>
-				<string>AudioDSP/include/AudioDSP.h</string>
-				<key>SWIFT_OPTIMIZATION_LEVEL</key>
-				<string>-O</string>
-			</dict>
-			<key>isa</key>
-			<string>XCBuildConfiguration</string>
-			<key>name</key>
-			<string>Release</string>
-		</dict>
-		<key>00000000000000000000001B</key>
-		<dict>
-			<key>buildConfigurations</key>
-			<array>
-				<string>000000000000000000000019</string>
-				<string>00000000000000000000001A</string>
-			</array>
-			<key>defaultConfigurationName</key>
-			<string>Release</string>
-			<key>isa</key>
-			<string>XCConfigurationList</string>
-		</dict>
-		<key>00000000000000000000001C</key>
-		<dict>
-			<key>buildConfigurationList</key>
-			<string>00000000000000000000001B</string>
-			<key>buildPhases</key>
-			<array>
-				<string>000000000000000000000015</string>
-				<string>000000000000000000000017</string>
-			</array>
-			<key>buildRules</key>
-			<array/>
-			<key>dependencies</key>
-			<array>
-				<string>000000000000000000000018</string>
-			</array>
-			<key>fileSystemSynchronizedGroups</key>
-			<array>
-				<string>000000000000000000000013</string>
-				<string>00000000000000000000001D</string>
-			</array>
-			<key>isa</key>
-			<string>PBXNativeTarget</string>
-			<key>name</key>
-			<string>AudioLevelerTests</string>
-			<key>productName</key>
-			<string>AudioLevelerTests</string>
-			<key>productReference</key>
-			<string>000000000000000000000014</string>
-			<key>productType</key>
-			<string>com.apple.product-type.bundle.unit-test</string>
-		</dict>
-		<key>00000000000000000000001D</key>
-		<dict>
-			<key>isa</key>
-			<string>PBXFileSystemSynchronizedRootGroup</string>
-			<key>path</key>
-			<string>AudioLeveler/Audio</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>00000000000000000000001E</key>
-		<dict>
-			<key>children</key>
-			<array>
-				<string>000000000000000000000002</string>
-				<string>00000000000000000000000C</string>
-				<string>000000000000000000000014</string>
-			</array>
-			<key>isa</key>
-			<string>PBXGroup</string>
-			<key>name</key>
-			<string>Products</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>00000000000000000000001F</key>
-		<dict>
-			<key>children</key>
-			<array>
-				<string>000000000000000000000001</string>
-				<string>00000000000000000000000B</string>
-				<string>000000000000000000000013</string>
-				<string>00000000000000000000001D</string>
-				<string>00000000000000000000001E</string>
-			</array>
-			<key>isa</key>
-			<string>PBXGroup</string>
-			<key>sourceTree</key>
-			<string>&lt;group&gt;</string>
-		</dict>
-		<key>000000000000000000000020</key>
-		<dict>
-			<key>buildSettings</key>
-			<dict>
-				<key>CLANG_CXX_LANGUAGE_STANDARD</key>
-				<string>c++17</string>
-				<key>CLANG_ENABLE_MODULES</key>
-				<string>YES</string>
-				<key>CODE_SIGN_IDENTITY</key>
-				<string>-</string>
-				<key>GCC_OPTIMIZATION_LEVEL</key>
-				<string>0</string>
-				<key>MACOSX_DEPLOYMENT_TARGET</key>
-				<string>14.4</string>
-				<key>PRODUCT_NAME</key>
-				<string>$(TARGET_NAME)</string>
-				<key>SDKROOT</key>
-				<string>macosx</string>
-				<key>SWIFT_OPTIMIZATION_LEVEL</key>
-				<string>-Onone</string>
-				<key>SWIFT_VERSION</key>
-				<string>5.0</string>
-			</dict>
-			<key>isa</key>
-			<string>XCBuildConfiguration</string>
-			<key>name</key>
-			<string>Debug</string>
-		</dict>
-		<key>000000000000000000000021</key>
-		<dict>
-			<key>buildSettings</key>
-			<dict>
-				<key>CLANG_CXX_LANGUAGE_STANDARD</key>
-				<string>c++17</string>
-				<key>CLANG_ENABLE_MODULES</key>
-				<string>YES</string>
-				<key>CODE_SIGN_IDENTITY</key>
-				<string>-</string>
-				<key>GCC_OPTIMIZATION_LEVEL</key>
-				<string>s</string>
-				<key>MACOSX_DEPLOYMENT_TARGET</key>
-				<string>14.4</string>
-				<key>PRODUCT_NAME</key>
-				<string>$(TARGET_NAME)</string>
-				<key>SDKROOT</key>
-				<string>macosx</string>
-				<key>SWIFT_OPTIMIZATION_LEVEL</key>
-				<string>-O</string>
-				<key>SWIFT_VERSION</key>
-				<string>5.0</string>
-			</dict>
-			<key>isa</key>
-			<string>XCBuildConfiguration</string>
-			<key>name</key>
-			<string>Release</string>
-		</dict>
-		<key>000000000000000000000022</key>
-		<dict>
-			<key>buildConfigurations</key>
-			<array>
-				<string>000000000000000000000020</string>
-				<string>000000000000000000000021</string>
-			</array>
-			<key>defaultConfigurationName</key>
-			<string>Release</string>
-			<key>isa</key>
-			<string>XCConfigurationList</string>
-		</dict>
-		<key>000000000000000000000023</key>
-		<dict>
-			<key>buildConfigurationList</key>
-			<string>000000000000000000000022</string>
-			<key>compatibilityVersion</key>
-			<string>Xcode 16.0</string>
-			<key>developmentRegion</key>
-			<string>en</string>
-			<key>isa</key>
-			<string>PBXProject</string>
-			<key>knownRegions</key>
-			<array>
-				<string>en</string>
-			</array>
-			<key>mainGroup</key>
-			<string>00000000000000000000001F</string>
-			<key>productRefGroup</key>
-			<string>00000000000000000000001E</string>
-			<key>projectDirPath</key>
-			<string></string>
-			<key>targets</key>
-			<array>
-				<string>00000000000000000000000A</string>
-				<string>000000000000000000000012</string>
-				<string>00000000000000000000001C</string>
-			</array>
-		</dict>
-		<key>000000000000000000000024</key>
-		<dict>
-			<key>buildActionMask</key>
-			<string>2147483647</string>
-			<key>files</key>
-			<array/>
-			<key>isa</key>
-			<string>PBXResourcesBuildPhase</string>
-			<key>runOnlyForDeploymentPostprocessing</key>
-			<string>0</string>
-		</dict>
-	</dict>
-	<key>rootObject</key>
-	<string>000000000000000000000023</string>
-</dict>
-</plist>
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 71;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		000000000000000000000004 /* libAudioDSP.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000C /* libAudioDSP.a */; };
+		000000000000000000000016 /* libAudioDSP.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000C /* libAudioDSP.a */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		88C4F10D30CD7C96004340E3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000023 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000012;
+			remoteInfo = AudioDSP;
+		};
+		88C4F10E30CD7C96004340E3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000023 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 00000000000000000000000A;
+			remoteInfo = AudioLeveler;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		000000000000000000000002 /* AudioLeveler.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = AudioLeveler.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		00000000000000000000000C /* libAudioDSP.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libAudioDSP.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000014 /* AudioLevelerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = AudioLevelerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		000000000000000000000001 /* AudioLeveler/App */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AudioLeveler/App; sourceTree = "<group>"; };
+		00000000000000000000000B /* AudioDSP */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AudioDSP; sourceTree = "<group>"; };
+		000000000000000000000013 /* AudioLevelerTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AudioLevelerTests; sourceTree = "<group>"; };
+		00000000000000000000001D /* AudioLeveler/Audio */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = AudioLeveler/Audio; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		000000000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000004 /* libAudioDSP.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000000E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000017 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000016 /* libAudioDSP.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		00000000000000000000001E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000002 /* AudioLeveler.app */,
+				00000000000000000000000C /* libAudioDSP.a */,
+				000000000000000000000014 /* AudioLevelerTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		00000000000000000000001F = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000001 /* AudioLeveler/App */,
+				00000000000000000000000B /* AudioDSP */,
+				000000000000000000000013 /* AudioLevelerTests */,
+				00000000000000000000001D /* AudioLeveler/Audio */,
+				00000000000000000000001E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		00000000000000000000000A /* AudioLeveler */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000009 /* Build configuration list for PBXNativeTarget "AudioLeveler" */;
+			buildPhases = (
+				000000000000000000000003 /* Sources */,
+				000000000000000000000005 /* Frameworks */,
+				000000000000000000000024 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				000000000000000000000006 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				000000000000000000000001 /* AudioLeveler/App */,
+				00000000000000000000001D /* AudioLeveler/Audio */,
+			);
+			name = AudioLeveler;
+			productName = AudioLeveler;
+			productReference = 000000000000000000000002 /* AudioLeveler.app */;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000012 /* AudioDSP */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000011 /* Build configuration list for PBXNativeTarget "AudioDSP" */;
+			buildPhases = (
+				00000000000000000000000D /* Sources */,
+				00000000000000000000000E /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				00000000000000000000000B /* AudioDSP */,
+			);
+			name = AudioDSP;
+			productName = AudioDSP;
+			productReference = 00000000000000000000000C /* libAudioDSP.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+		00000000000000000000001C /* AudioLevelerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 00000000000000000000001B /* Build configuration list for PBXNativeTarget "AudioLevelerTests" */;
+			buildPhases = (
+				000000000000000000000015 /* Sources */,
+				000000000000000000000017 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				000000000000000000000018 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				000000000000000000000013 /* AudioLevelerTests */,
+				00000000000000000000001D /* AudioLeveler/Audio */,
+			);
+			name = AudioLevelerTests;
+			productName = AudioLevelerTests;
+			productReference = 000000000000000000000014 /* AudioLevelerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		000000000000000000000023 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+			};
+			buildConfigurationList = 000000000000000000000022 /* Build configuration list for PBXProject "AudioLeveler" */;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+			);
+			mainGroup = 00000000000000000000001F;
+			productRefGroup = 00000000000000000000001E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				00000000000000000000000A /* AudioLeveler */,
+				000000000000000000000012 /* AudioDSP */,
+				00000000000000000000001C /* AudioLevelerTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+        000000000000000000000024 /* Resources */ = {
+            isa = PBXResourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		000000000000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000000D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000015 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		000000000000000000000006 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000012 /* AudioDSP */;
+			targetProxy = 88C4F10D30CD7C96004340E3 /* PBXContainerItemProxy */;
+		};
+		000000000000000000000018 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 00000000000000000000000A /* AudioLeveler */;
+			targetProxy = 88C4F10E30CD7C96004340E3 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		000000000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				INFOPLIST_FILE = Info.plist;
+				OTHER_LDFLAGS = "-lc++";
+				PRODUCT_BUNDLE_IDENTIFIER = local.yishen.AudioLeveler;
+				SWIFT_OBJC_BRIDGING_HEADER = AudioDSP/include/AudioDSP.h;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		000000000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = s;
+				INFOPLIST_FILE = Info.plist;
+				OTHER_LDFLAGS = "-lc++";
+				PRODUCT_BUNDLE_IDENTIFIER = local.yishen.AudioLeveler;
+				SWIFT_OBJC_BRIDGING_HEADER = AudioDSP/include/AudioDSP.h;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		00000000000000000000000F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GCC_OPTIMIZATION_LEVEL = 0;
+				HEADER_SEARCH_PATHS = AudioDSP/include;
+				PRODUCT_BUNDLE_IDENTIFIER = local.yishen.AudioDSP;
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		000000000000000000000010 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GCC_OPTIMIZATION_LEVEL = s;
+				HEADER_SEARCH_PATHS = AudioDSP/include;
+				PRODUCT_BUNDLE_IDENTIFIER = local.yishen.AudioDSP;
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		000000000000000000000019 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GENERATE_INFOPLIST_FILE = YES;
+				OTHER_LDFLAGS = "-lc++";
+				PRODUCT_BUNDLE_IDENTIFIER = local.yishen.AudioLevelerTests;
+				SWIFT_OBJC_BRIDGING_HEADER = AudioDSP/include/AudioDSP.h;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		00000000000000000000001A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GCC_OPTIMIZATION_LEVEL = s;
+				GENERATE_INFOPLIST_FILE = YES;
+				OTHER_LDFLAGS = "-lc++";
+				PRODUCT_BUNDLE_IDENTIFIER = local.yishen.AudioLevelerTests;
+				SWIFT_OBJC_BRIDGING_HEADER = AudioDSP/include/AudioDSP.h;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		000000000000000000000020 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "-";
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 14.4;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		000000000000000000000021 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "-";
+				GCC_OPTIMIZATION_LEVEL = s;
+				MACOSX_DEPLOYMENT_TARGET = 14.4;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		000000000000000000000009 /* Build configuration list for PBXNativeTarget "AudioLeveler" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000007 /* Debug */,
+				000000000000000000000008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000011 /* Build configuration list for PBXNativeTarget "AudioDSP" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				00000000000000000000000F /* Debug */,
+				000000000000000000000010 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000000000000000001B /* Build configuration list for PBXNativeTarget "AudioLevelerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000019 /* Debug */,
+				00000000000000000000001A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000022 /* Build configuration list for PBXProject "AudioLeveler" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000020 /* Debug */,
+				000000000000000000000021 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 000000000000000000000023 /* Project object */;
+}
