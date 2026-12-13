@@ -49,6 +49,8 @@ struct Preferences: View {
                     }
                 }
             }.formStyle(.grouped).tabItem { Label("通用", systemImage: "gearshape") }
+            ShortcutPreferences(model: model.shortcuts)
+                .tabItem { Label("快捷键", systemImage: "keyboard") }
             Form {
                 Section("AudioLeveler \(version)") {
                     LabeledContent("状态", value: model.status)

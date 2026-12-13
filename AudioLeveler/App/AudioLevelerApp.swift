@@ -4,6 +4,7 @@ import ServiceManagement
 @MainActor
 final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
     let engine = Controller()
+    let shortcuts = ShortcutController()
     private let store = SettingsStore(defaults: .standard)
     private var revision: UInt64 = 1
     private var terminating = false
@@ -59,7 +60,7 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
     }
 
     func setEnabled(_ on: Bool) {
-        guard !stopping, on != active else { return }
+        guard !terminating, !stopping, on != active else { return }
         if on {
             active = true
             metrics = nil
@@ -102,6 +103,9 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
             alert.runModal()
             UserDefaults.standard.set(true, forKey: "introShown")
         }
+        shortcuts.start { [weak self] action in
+            self?.setEnabled(action == .start)
+        }
         if settings.shouldResume { setEnabled(true) }
     }
 
@@ -110,6 +114,7 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         terminating = true
+        shortcuts.close()
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         engine.stop { sender.reply(toApplicationShouldTerminate: true) }
         return .terminateLater
