@@ -22,6 +22,7 @@ struct Preferences: View {
                     if !model.loginError.isEmpty { Text(model.loginError).foregroundStyle(.red) }
                     Toggle("启动时恢复上次启用状态", isOn: $model.settings.restoreEnabledOnLaunch)
                 }
+                ShortcutPreferences(model: model.shortcuts)
                 Section("自动增益") {
                     Toggle("额外限制最大增益", isOn: Binding(
                         get: { model.settings.boostLimit != nil },
@@ -49,8 +50,6 @@ struct Preferences: View {
                     }
                 }
             }.formStyle(.grouped).tabItem { Label("通用", systemImage: "gearshape") }
-            ShortcutPreferences(model: model.shortcuts)
-                .tabItem { Label("快捷键", systemImage: "keyboard") }
             Form {
                 Section("AudioLeveler \(version)") {
                     LabeledContent("状态", value: model.status)
@@ -89,7 +88,7 @@ struct Preferences: View {
                     get: { !model.automatic }, set: { model.automatic = !$0 })).disabled(model.active)
                 #endif
             }.formStyle(.grouped).tabItem { Label("诊断", systemImage: "waveform.path.ecg") }
-        }.padding().frame(width: 490, height: 505)
+        }.padding().frame(width: 490, height: 560)
         .onAppear { model.login = SMAppService.mainApp.status; model.refreshDevice() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.login = SMAppService.mainApp.status
