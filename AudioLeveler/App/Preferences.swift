@@ -21,6 +21,11 @@ struct Preferences: View {
                     }
                     if !model.loginError.isEmpty { Text(model.loginError).foregroundStyle(.red) }
                     Toggle("启动时恢复上次启用状态", isOn: $model.settings.restoreEnabledOnLaunch)
+                    Toggle("隐藏菜单栏图标", isOn: $model.hideMenuBarIcon)
+                    if model.hideMenuBarIcon {
+                        Text("再次打开 AudioLeveler 即可回到设置。")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
                 }
                 ShortcutPreferences(model: model.shortcuts)
                 Section("自动增益") {

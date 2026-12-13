@@ -5,6 +5,11 @@ import ServiceManagement
 final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
     let engine = Controller()
     let shortcuts = ShortcutController()
+    static let iconPreference = "AudioLeveler.hideMenuBarIcon"
+    @Published var hideMenuBarIcon = UserDefaults.standard.bool(forKey: Delegate.iconPreference) {
+        didSet { UserDefaults.standard.set(hideMenuBarIcon, forKey: Self.iconPreference) }
+    }
+    private var recoveryWindow: NSWindow?
     private let store = SettingsStore(defaults: .standard)
     private var revision: UInt64 = 1
     private var terminating = false
@@ -112,6 +117,29 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
     @objc private func sleepSoon(_ notification: Notification) { engine.willSleep() }
     @objc private func woke(_ notification: Notification) { engine.didWake() }
 
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    // Finder sends a reopen event when the app is already running. Keep the
+    // user's hidden preference and give them a way back even without hotkeys.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard hideMenuBarIcon else { return true }
+        sender.activate(ignoringOtherApps: true)
+        if let window = sender.windows.first(where: {
+            $0.canBecomeKey && ($0.isVisible || $0.isMiniaturized) && !($0 is NSPanel)
+        }) ?? recoveryWindow {
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: Preferences(model: self)))
+            window.title = "AudioLeveler 设置"
+            window.styleMask = [.titled, .closable, .miniaturizable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            recoveryWindow = window
+            window.makeKeyAndOrderFront(nil)
+        }
+        return false
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         terminating = true
         shortcuts.close()
@@ -124,7 +152,10 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
 @main struct AudioLevelerApp: App {
     @NSApplicationDelegateAdaptor(Delegate.self) var delegate
     var body: some Scene {
-        MenuBarExtra {
+        MenuBarExtra(isInserted: Binding(
+            get: { !delegate.hideMenuBarIcon },
+            set: { delegate.hideMenuBarIcon = !$0 }
+        )) {
             Panel(model: delegate)
         } label: {
             Image(systemName: delegate.running ? "waveform.circle.fill" : "waveform")
