@@ -13,6 +13,8 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
     private let store = SettingsStore(defaults: .standard)
     private var revision: UInt64 = 1
     private var terminating = false
+    private var feedback = ShortcutFeedback()
+    private lazy var toast = ShortcutToast()
     @Published var settings: AudioSettings {
         didSet {
             guard settings != oldValue else { return }
@@ -49,6 +51,9 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
         engine.update = { [weak self] value in
             guard let self, !self.terminating else { return }
             self.snapshot = value
+            if let result = self.feedback.receive(value.phase) {
+                self.toast.show(result)
+            }
             if !value.device.isEmpty { self.device = value.device }
             if !self.stopping {
                 self.active = value.enabled
@@ -65,6 +70,25 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
     }
 
     func setEnabled(_ on: Bool) {
+        feedback.cancel()
+        applyEnabled(on)
+    }
+
+    private func handleShortcut(_ action: ShortcutAction) {
+        guard !terminating, !stopping else { return }
+        let on = action == .start
+        if on == active {
+            if running { toast.show(.started) }
+            else if !active { toast.show(.stopped) }
+            else { feedback.request(action) }
+            return
+        }
+        toast.dismiss()
+        feedback.request(action)
+        applyEnabled(on)
+    }
+
+    private func applyEnabled(_ on: Bool) {
         guard !terminating, !stopping, on != active else { return }
         if on {
             active = true
@@ -109,7 +133,7 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
             UserDefaults.standard.set(true, forKey: "introShown")
         }
         shortcuts.start { [weak self] action in
-            self?.setEnabled(action == .start)
+            self?.handleShortcut(action)
         }
         if settings.shouldResume { setEnabled(true) }
     }
@@ -142,6 +166,8 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         terminating = true
+        feedback.cancel()
+        toast.dismiss()
         shortcuts.close()
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         engine.stop { sender.reply(toApplicationShouldTerminate: true) }

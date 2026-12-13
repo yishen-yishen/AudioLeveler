@@ -46,3 +46,32 @@ final class ShortcutTests: XCTestCase {
         bindings.close()
     }
 }
+
+extension ShortcutTests {
+    func testFeedbackRequiresCompletionAndDoesNotRepeat() {
+        var feedback = ShortcutFeedback()
+        XCTAssertNil(feedback.receive(.running))
+        feedback.request(.start)
+        XCTAssertNil(feedback.receive(.starting))
+        XCTAssertNil(feedback.receive(.rebuilding))
+        XCTAssertEqual(feedback.receive(.running), .started)
+        XCTAssertNil(feedback.receive(.running))
+        feedback.request(.stop)
+        XCTAssertNil(feedback.receive(.running))
+        XCTAssertEqual(feedback.receive(.idle), .stopped)
+        XCTAssertNil(feedback.receive(.idle))
+    }
+
+    func testFeedbackSupersededAndFailedActions() {
+        var feedback = ShortcutFeedback()
+        feedback.request(.start)
+        feedback.request(.stop)
+        XCTAssertNil(feedback.receive(.running))
+        XCTAssertEqual(feedback.receive(.failed), .stopFailed)
+        feedback.request(.start)
+        XCTAssertEqual(feedback.receive(.failed), .startFailed)
+        feedback.request(.stop)
+        feedback.cancel()
+        XCTAssertNil(feedback.receive(.idle))
+    }
+}
