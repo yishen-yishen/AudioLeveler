@@ -8,7 +8,7 @@ Requires macOS 14.4 or later. AudioLeveler works with the default stereo output 
 
 ## Get started
 
-1. Get a trusted release archive containing `AudioLeveler.app`. Unzip it and drag the app into Applications. Quit any older copy before updating. GitHub’s Source code archives contain source files only.
+1. Quit any older copy and double-click `AudioLeveler-0.0.1-beta.dmg`. Drag AudioLeveler on the left onto Applications on the right. Once copying finishes, eject the disk image and launch AudioLeveler from Applications.
 2. Open AudioLeveler and play something familiar. Leveling is off on first launch.
 3. Click the waveform icon in the menu bar and turn on the switch at the top right. Allow system audio recording when macOS asks.
 4. Start with Standard (标准) and the default target of **−18 LUFS**. Turn off the switch or quit the app to return to normal playback.
