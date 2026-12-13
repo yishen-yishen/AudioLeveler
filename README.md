@@ -1,6 +1,6 @@
 # AudioLeveler
 
-macOS 14.4+ 开发目标。0.4.2（M4）本地试用版，长稳与多设备兼容性仍在验收。使用 Xcode 打开 AudioLeveler.xcodeproj，选择 AudioLeveler 和 My Mac。Apple Silicon 本机构建与测试如下。
+macOS 14.4+ 开发目标。0.4.3（M4）本地试用版，长稳与多设备兼容性仍在验收。使用 Xcode 打开 AudioLeveler.xcodeproj，选择 AudioLeveler 和 My Mac。Apple Silicon 本机构建与测试如下。
 
 ```sh
 for config in Debug Release; do
@@ -9,7 +9,7 @@ done
 sh Tools/package.sh
 ```
 
-解压 build/dist/AudioLeveler-0.4.2.zip，将 AudioLeveler.app 放入“应用程序”，退出旧版后打开。请勿同时运行多个副本。本地临时签名，未做 Developer ID 签名或公证。点击菜单栏波形图标打开面板。首次启动保持关闭。仅在准备好试听时点击启用，按系统提示授权。更换构建后本地临时签名可能需要重新授权。测试方法见 [测试计划](docs/TEST_PLAN.md)，结果见 [实测记录](docs/HARDWARE_TEST_RESULTS.md)。
+解压 build/dist/AudioLeveler-0.4.3.zip，将 AudioLeveler.app 放入“应用程序”，退出旧版后打开。请勿同时运行多个副本。本地临时签名，未做 Developer ID 签名或公证。点击菜单栏波形图标打开面板。首次启动保持关闭。仅在准备好试听时点击启用，按系统提示授权。更换构建后本地临时签名可能需要重新授权。测试方法见 [测试计划](docs/TEST_PLAN.md)，结果见 [实测记录](docs/HARDWARE_TEST_RESULTS.md)。
 
 仅支持单一立体声输出流、原生 packed Float32。无物理输入时支持交错和双平面回调；双工设备仅接受单声道物理输入后接独立双声道 Tap 的布局。默认输出或流布局变化后尝试重建。若出现回声或持续静音，请立即停用。
 
