@@ -3,6 +3,7 @@ import ServiceManagement
 
 struct Preferences: View {
     private let authorEmail = "yishen@mdashen.com"
+    private let repository = "https://github.com/yishen-yishen/AudioLeveler.git"
     @ObservedObject var model: Delegate
     @State private var copied = false
     private var version: String {
@@ -55,6 +56,20 @@ struct Preferences: View {
                         }
                     }
                 }
+                Section("作者信息") {
+                    if let address = URL(string: "mailto:\(authorEmail)") {
+                        LabeledContent("邮箱") {
+                            Link(authorEmail, destination: address).textSelection(.enabled)
+                        }
+                    }
+                    if let url = URL(string: repository) {
+                        LabeledContent("GitHub") {
+                            Link(repository, destination: url)
+                                .font(.callout)
+                                .textSelection(.enabled)
+                        }
+                    }
+                }
             }.formStyle(.grouped).tabItem { Label("通用", systemImage: "gearshape") }
             Form {
                 Section("AudioLeveler \(version)") {
@@ -94,14 +109,6 @@ struct Preferences: View {
                     get: { !model.automatic }, set: { model.automatic = !$0 })).disabled(model.active)
                 #endif
             }.formStyle(.grouped).tabItem { Label("诊断", systemImage: "waveform.path.ecg") }
-        }
-        .safeAreaInset(edge: .bottom) {
-            if let address = URL(string: "mailto:\(authorEmail)") {
-                HStack {
-                    Text("作者邮箱").foregroundStyle(.secondary)
-                    Link(authorEmail, destination: address).textSelection(.enabled)
-                }.font(.callout).frame(maxWidth: .infinity)
-            }
         }
         .padding().frame(width: 490, height: 560)
         .onAppear { model.login = SMAppService.mainApp.status; model.refreshDevice() }
