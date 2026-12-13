@@ -56,7 +56,6 @@ private struct GainReadout: View {
 
 struct Panel: View {
     @ObservedObject var model: Delegate
-    @Environment(\.openSettings) private var openSettings
     private var m: ALMetrics? { model.running ? model.metrics : nil }
     private var window: String {
         guard let frames = m?.frames, let rate = model.snapshot?.rate, rate > 0 else { return "响度" }
@@ -143,8 +142,7 @@ struct Panel: View {
             Divider()
             HStack {
                 Button("设置…", systemImage: "gearshape") {
-                    NSApp.activate(ignoringOtherApps: true)
-                    openSettings()
+                    model.showPreferences()
                 }.keyboardShortcut(",", modifiers: .command)
                 Spacer()
                 Button("退出", systemImage: "power") { NSApp.terminate(nil) }

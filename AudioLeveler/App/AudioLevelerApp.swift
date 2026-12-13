@@ -5,11 +5,16 @@ import ServiceManagement
 final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
     let engine = Controller()
     let shortcuts = ShortcutController()
+    let menuBar = MenuBarItem()
     static let iconPreference = "AudioLeveler.hideMenuBarIcon"
     @Published var hideMenuBarIcon = UserDefaults.standard.bool(forKey: Delegate.iconPreference) {
-        didSet { UserDefaults.standard.set(hideMenuBarIcon, forKey: Self.iconPreference) }
+        didSet {
+            guard hideMenuBarIcon != oldValue else { return }
+            UserDefaults.standard.set(hideMenuBarIcon, forKey: Self.iconPreference)
+            menuBar.setVisible(!hideMenuBarIcon, running: running)
+        }
     }
-    private var recoveryWindow: NSWindow?
+    private var preferencesWindow: NSWindow?
     private let store = SettingsStore(defaults: .standard)
     private var revision: UInt64 = 1
     private var terminating = false
@@ -51,6 +56,7 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
         engine.update = { [weak self] value in
             guard let self, !self.terminating else { return }
             self.snapshot = value
+            self.menuBar.update(running: value.phase == .running)
             if let result = self.feedback.receive(value.phase) {
                 self.toast.show(result)
             }
@@ -117,6 +123,13 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        menuBar.makeContent = { [weak self] in
+            guard let self else { return NSViewController() }
+            let host = NSHostingController(rootView: Panel(model: self))
+            host.sizingOptions = [.preferredContentSize, .intrinsicContentSize]
+            return host
+        }
+        menuBar.setVisible(!hideMenuBarIcon, running: running)
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(self, selector: #selector(sleepSoon(_:)),
                            name: NSWorkspace.willSleepNotification, object: nil)
@@ -147,10 +160,16 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
     // user's hidden preference and give them a way back even without hotkeys.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         guard hideMenuBarIcon else { return true }
-        sender.activate(ignoringOtherApps: true)
-        if let window = sender.windows.first(where: {
+        showPreferences()
+        return false
+    }
+
+    func showPreferences() {
+        menuBar.closePanel()
+        NSApp.activate(ignoringOtherApps: true)
+        if let window = NSApp.windows.first(where: {
             $0.canBecomeKey && ($0.isVisible || $0.isMiniaturized) && !($0 is NSPanel)
-        }) ?? recoveryWindow {
+        }) ?? preferencesWindow {
             window.makeKeyAndOrderFront(nil)
         } else {
             let window = NSWindow(contentViewController: NSHostingController(rootView: Preferences(model: self)))
@@ -158,14 +177,14 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.isReleasedWhenClosed = false
             window.center()
-            recoveryWindow = window
+            preferencesWindow = window
             window.makeKeyAndOrderFront(nil)
         }
-        return false
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         terminating = true
+        menuBar.setVisible(false, running: false)
         feedback.cancel()
         toast.dismiss()
         shortcuts.close()
@@ -178,15 +197,6 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
 @main struct AudioLevelerApp: App {
     @NSApplicationDelegateAdaptor(Delegate.self) var delegate
     var body: some Scene {
-        MenuBarExtra(isInserted: Binding(
-            get: { !delegate.hideMenuBarIcon },
-            set: { delegate.hideMenuBarIcon = !$0 }
-        )) {
-            Panel(model: delegate)
-        } label: {
-            Image(systemName: delegate.running ? "waveform.circle.fill" : "waveform")
-                .accessibilityLabel("AudioLeveler，" + delegate.status)
-        }.menuBarExtraStyle(.window)
         Settings { Preferences(model: delegate) }
     }
 }
