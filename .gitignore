@@ -1,3 +1,40 @@
-build/
-xcuserdata/
+# macOS and per-user Xcode state
 .DS_Store
+xcuserdata/
+*.xcuserstate
+*.xcuserdatad/
+
+# Build products and distribution archives
+build/
+.build/
+DerivedData/
+/dist/
+*.app/
+*.xcarchive/
+*.dSYM/
+*.dSYM.zip
+*.zip
+*.dmg
+*.pkg
+
+# Local configuration and signing material
+.env
+.env.*
+!.env.example
+Local.xcconfig
+*.local.xcconfig
+*.p8
+*.p12
+*.pfx
+*.pem
+*.key
+*.cer
+*.mobileprovision
+*.provisionprofile
+
+# Test results and local diagnostics
+*.xcresult/
+*.log
+*.crash
+*.ips
+*.trace/
