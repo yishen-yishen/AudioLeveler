@@ -2,6 +2,7 @@ import SwiftUI
 import ServiceManagement
 
 struct Preferences: View {
+    private let authorEmail = "yishen@mdashen.com"
     @ObservedObject var model: Delegate
     @State private var copied = false
     private var version: String {
@@ -93,7 +94,16 @@ struct Preferences: View {
                     get: { !model.automatic }, set: { model.automatic = !$0 })).disabled(model.active)
                 #endif
             }.formStyle(.grouped).tabItem { Label("诊断", systemImage: "waveform.path.ecg") }
-        }.padding().frame(width: 490, height: 560)
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let address = URL(string: "mailto:\(authorEmail)") {
+                HStack {
+                    Text("作者邮箱").foregroundStyle(.secondary)
+                    Link(authorEmail, destination: address).textSelection(.enabled)
+                }.font(.callout).frame(maxWidth: .infinity)
+            }
+        }
+        .padding().frame(width: 490, height: 560)
         .onAppear { model.login = SMAppService.mainApp.status; model.refreshDevice() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.login = SMAppService.mainApp.status
