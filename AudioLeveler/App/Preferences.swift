@@ -7,7 +7,9 @@ struct Preferences: View {
     @ObservedObject var model: Delegate
     @State private var copied = false
     private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+        let info = Bundle.main.infoDictionary
+        let number = info?["CFBundleShortVersionString"] as? String ?? "—"
+        return number + (info?["AudioLevelerVersionSuffix"] as? String ?? "")
     }
     private var needsApproval: Bool { model.login == .requiresApproval }
 
