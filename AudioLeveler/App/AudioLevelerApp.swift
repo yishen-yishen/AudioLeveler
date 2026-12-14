@@ -63,7 +63,7 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
             if !value.device.isEmpty { self.device = value.device }
             if !self.stopping {
                 self.active = value.enabled
-                if value.phase == .running && self.settings.lastEnabled != self.automatic {
+                if (value.phase == .running || value.phase == .waiting) && self.settings.lastEnabled != self.automatic {
                     self.settings.lastEnabled = self.automatic
                 }
                 if value.phase == .failed { self.settings.lastEnabled = false }
@@ -85,6 +85,7 @@ final class Delegate: NSObject, NSApplicationDelegate, ObservableObject {
         let on = action == .start
         if on == active {
             if running { toast.show(.started) }
+            else if snapshot?.phase == .waiting && active { toast.show(.waiting) }
             else if !active { toast.show(.stopped) }
             else { feedback.request(action) }
             return

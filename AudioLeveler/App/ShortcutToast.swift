@@ -48,7 +48,7 @@ private struct ToastLabel: View {
     var body: some View {
         HStack(spacing: 10) {
             switch result {
-            case .started: Image(systemName: "waveform.circle.fill").foregroundStyle(.mint)
+            case .started, .waiting: Image(systemName: "waveform.circle.fill").foregroundStyle(.mint)
             case .stopped: Image(systemName: "stop.circle.fill").foregroundStyle(.white)
             case .startFailed, .stopFailed:
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)

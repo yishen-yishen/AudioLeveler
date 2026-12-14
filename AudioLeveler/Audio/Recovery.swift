@@ -2,7 +2,7 @@ import Foundation
 
 // Mutated only on the control queue. A scheduled start owns one generation.
 struct Recovery {
-    enum Phase: Equatable { case idle, starting, running, rebuilding, sleeping, failed }
+    enum Phase: Equatable { case idle, starting, waiting, running, rebuilding, sleeping, failed }
     private(set) var phase: Phase = .idle
     private(set) var generation: UInt64 = 0
     private(set) var desiredEnabled = false
@@ -39,6 +39,11 @@ struct Recovery {
         return true
     }
 
+    mutating func waitForPlayback() {
+        guard desiredEnabled, !asleep else { return }
+        phase = .waiting
+    }
+
     mutating func running(uid: String) {
         guard desiredEnabled, !asleep else { return }
         // A brief callback on the same device must not replenish the retry budget.
@@ -63,6 +68,18 @@ struct Recovery {
 
     func accepts(_ token: UInt64) -> Bool {
         desiredEnabled && !asleep && generation == token
+    }
+}
+
+// Per session. Only continuous external output counts toward startup timeouts.
+struct PlaybackClock {
+    private var since: UInt64?
+
+    mutating func elapsed(active: Bool, now: UInt64) -> UInt64? {
+        guard active else { since = nil; return nil }
+        let start = since ?? now
+        since = start
+        return now - start
     }
 }
 

@@ -148,3 +148,35 @@ extension RecoveryTests {
         XCTAssertFalse(startup.shouldRetrySilentStart(ticks: 0, waited: 5_000_000_000, retries: state.retries))
     }
 }
+
+extension RecoveryTests {
+    func testIdleDoesNotConsumeFirstCallbackTimeout() {
+        var clock = PlaybackClock()
+        XCTAssertNil(clock.elapsed(active: false, now: 0))
+        XCTAssertNil(clock.elapsed(active: false, now: 3600_000_000_000))
+        XCTAssertEqual(clock.elapsed(active: true, now: 3601_000_000_000), 0)
+        XCTAssertEqual(clock.elapsed(active: true, now: 3611_000_000_000), 10_000_000_000)
+        XCTAssertNil(clock.elapsed(active: false, now: 3612_000_000_000))
+        XCTAssertEqual(clock.elapsed(active: true, now: 3613_000_000_000), 0)
+    }
+
+    func testWaitingForPlaybackPreservesSessionAndCanStop() {
+        var state = Recovery()
+        state.enable()
+        let token = state.generation
+        state.waitForPlayback()
+        XCTAssertTrue(state.accepts(token))
+        XCTAssertEqual(state.retries, 0)
+        var feedback = ShortcutFeedback()
+        feedback.request(.start)
+        XCTAssertEqual(feedback.receive(state.phase), .waiting)
+        state.running(uid: "speaker")
+        XCTAssertEqual(state.phase, .running)
+        XCTAssertNil(feedback.receive(state.phase))
+        state.rebuild()
+        state.waitForPlayback()
+        state.stop()
+        state.running(uid: "speaker")
+        XCTAssertEqual(state.phase, .idle)
+    }
+}

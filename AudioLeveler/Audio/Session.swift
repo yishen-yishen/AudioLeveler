@@ -77,6 +77,18 @@ final class Session {
     var proc: AudioDeviceIOProcID?
     var context: OpaquePointer?
     var started = false
+    var playbackClock = PlaybackClock()
+    private var own: UInt32 = 0
+
+    func hasExternalOutput() throws -> Bool {
+        let processes = try HAL.system.ids(kAudioHardwarePropertyProcessObjectList)
+        return processes.contains { id in
+            guard id != own else { return false }
+            let process = HAL(id)
+            return (try? process.value(kAudioProcessPropertyIsRunningOutput)) == 1 &&
+                (try? process.ids(kAudioProcessPropertyDevices, output))?.contains(device.id) == true
+        }
+    }
     var uid = ""
     var tapUID = ""
     var rate = 0.0
@@ -127,7 +139,7 @@ final class Session {
         logHAL.info("\(self.report, privacy: .private)")
         guard !uid.isEmpty, streams.count == 1 else { throw Fault("需要单一立体声输出流") }
         _ = try Mapping.stereo(streams, device.channels(output), first: 1, rate: rate)
-        let own = try HAL.ownProcess()
+        own = try HAL.ownProcess()
         let desc = CATapDescription(excludingProcesses: [own], deviceUID: uid, stream: 0)
         desc.name = "AudioLeveler System Tap"
         desc.uuid = UUID()

@@ -196,28 +196,41 @@ final class Controller {
             s.lastTick = ticks
             s.lastChange = .now()
             publish("运行中 · 有效回调 \(ticks)")
-        } else if startup.consume(startDuration: startDuration, ticks: ticks,
-                                  waited: DispatchTime.now().uptimeNanoseconds - s.lastChange.uptimeNanoseconds) {
-            reconnect("启动较慢，未收到回调")
-            return
-        } else if startup.shouldRetrySilentStart(ticks: ticks,
-                    waited: DispatchTime.now().uptimeNanoseconds - s.lastChange.uptimeNanoseconds,
-                    retries: state.retries) {
-            reconnect("仍未收到首个回调")
-            return
-        } else if DispatchTime.now() > s.lastChange + (ticks == 0 ? 10 : 2) {
+        } else if ticks == 0 {
+            let active: Bool
+            let now = DispatchTime.now()
             do {
-                let running = try HAL(s.aggregate).value(kAudioDevicePropertyDeviceIsRunning)
-                s.report = "AudioDeviceStart 成功 · running=\(running) · 回调=\(ticks)\n" + s.report
-            } catch { s.report += "\n" + error.localizedDescription }
-            if ticks == 0 {
-                finish(Fault("10 秒未收到首个回调，请检查系统音频录制权限及设备"))
-            } else {
-                reconnect("音频回调中断超过 2 秒")
+                active = try s.hasExternalOutput()
+                s.lastChange = now
+            } catch {
+                _ = s.playbackClock.elapsed(active: false, now: now.uptimeNanoseconds)
+                if now > s.lastChange + 10 {
+                    finish(Fault("无法检查播放状态，请检查音频设备及权限"))
+                    return
+                }
+                queue.asyncAfter(deadline: .now() + .milliseconds(500)) { self.monitor(s) }
+                return
             }
+            if let waited = s.playbackClock.elapsed(active: active, now: now.uptimeNanoseconds) {
+                if startup.consume(startDuration: startDuration, ticks: ticks, waited: waited) ||
+                    startup.shouldRetrySilentStart(ticks: ticks, waited: waited, retries: state.retries) {
+                    reconnect("检测到播放，仍未收到首个回调")
+                    return
+                }
+                if waited >= 10_000_000_000 {
+                    finish(Fault("检测到持续播放但未收到回调，请检查系统音频录制权限及设备"))
+                    return
+                }
+            } else if state.phase != .waiting {
+                state.waitForPlayback()
+                publish("已启用 · 等待播放声音")
+            }
+        } else if DispatchTime.now() > s.lastChange + 2 {
+            reconnect("音频回调中断超过 2 秒")
             return
         }
-        queue.asyncAfter(deadline: .now() + .milliseconds(100)) { self.monitor(s) }
+        let delay = ticks == 0 ? 500 : 100
+        queue.asyncAfter(deadline: .now() + .milliseconds(delay)) { self.monitor(s) }
     }
 
     private func rebuildRoute() {
