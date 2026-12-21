@@ -9,7 +9,7 @@ class Processor {
     Preset preset = presets[1];
     double ratio = 1;
     Limiter limiter;
-    unsigned rate, untilUpdate, block = 0, quiet = 0, warm = 0;
+    unsigned rate, untilUpdate, block = 0, warm = 0;
     uint64_t frames = 0, invalid = 0, revision = 0;
     double gainDB = 0, gain = 1, step = 0;
     double peakIn = 0, peakOut = 0;
@@ -19,14 +19,11 @@ class Processor {
     void control(unsigned elapsed) noexcept {
         double desired = gainDB;
         double tau = 3;
-        if (input.rms() < -55) {
-            if (quiet < 20) ++quiet;
-            if (quiet >= 20) {
-                desired = 0;
-                warm = 0;
-            }
+        // Keep the last gain across gaps. Exclude silent blocks from the
+        // next estimate, but honor a lower boost cap even while paused.
+        if (input.rms(1) < -55) {
+            warm = 0;
         } else {
-            quiet = 0;
             warm = std::min(30u, warm+1);
             if (warm >= 4) {
                 double momentary = input.lufs(4);
@@ -40,6 +37,7 @@ class Processor {
                 }
             }
         }
+        desired = std::min(desired, preset.boost);
         double alpha = -std::expm1(-double(elapsed)/rate/tau);
         gainDB += alpha*(desired-gainDB);
         // Carry fractional frames through the 10 Hz control clock.
@@ -66,7 +64,10 @@ public:
         input.add(x);
         peakIn = std::max({peakIn,std::abs(double(x.left)),std::abs(double(x.right))});
         gain += step;
-        Stereo linked = compressor.process({float(x.left*gain),float(x.right*gain)},ratio);
+        // Preserve compression through digital silence. Keep clocking the
+        // lookahead limiter so its delayed samples drain and peaks stay safe.
+        Stereo linked = (x.left == 0 && x.right == 0 && ratio > 1)
+            ? Stereo{} : compressor.process({float(x.left*gain),float(x.right*gain)},ratio);
         Stereo y = limiter.process(linked);
         if (frames < rate/50) {
             float fade = float(frames+1)/(rate/50);

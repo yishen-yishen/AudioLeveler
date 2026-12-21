@@ -60,7 +60,7 @@ static void testControl(unsigned rate) {
         auto y = p.process({});
         if (i>rate/100) assert(y.left == 0 && y.right == 0);
     }
-    assert(std::abs(p.metrics().gainDB)<1 && p.metrics().outputRMS == -INFINITY);
+    assert(p.metrics().gainDB > 11.8 && p.metrics().outputRMS == -INFINITY);
     p.process({NAN,INFINITY});
     tone(p,rate,15,5);
     assert(p.metrics().invalid == 2 && p.metrics().gainDB < -23.9);
@@ -116,12 +116,36 @@ static void testCompressor(unsigned rate) {
     }
 }
 
+static void testVideoTransition(unsigned rate) {
+    for (double level : {-32., -6.}) {
+        for (unsigned gap : {1u, 100u}) {
+            Processor p(rate);
+            p.configure({-18,1,1,12,1});
+            tone(p,rate,level,14);
+            const auto a = p.metrics();
+            assert(level < -18 ? a.gainDB > 10 : a.gainDB < -8);
+            for (unsigned i = 0; i < gap*(rate/10); ++i) p.process({});
+            assert(std::abs(p.metrics().compressorDB-a.compressorDB) < .001);
+            // Measure actual output in B before a new loudness window exists.
+            const float sample = .001f;
+            Stereo y{};
+            for (unsigned i=0; i<rate/100; ++i) y = p.process({sample,sample});
+            assert(std::abs(db(y.left/sample)-(a.gainDB-a.compressorDB)) < .15);
+            tone(p,rate,level < -18 ? -6 : -32,.29);
+            assert(std::abs(p.metrics().gainDB-a.gainDB) < .01);
+            tone(p,rate,level < -18 ? -6 : -32,8);
+            assert(level < -18 ? p.metrics().gainDB < -8 : p.metrics().gainDB > 8);
+        }
+    }
+}
+
 int main() {
     for (unsigned rate : {44100,48000,96000}) {
         testCompressor(rate);
         testMeter(rate);
         testBlocks(rate);
         testControl(rate);
+        testVideoTransition(rate);
         testLimiter(rate);
         std::printf("%u Hz OK\n", rate);
     }
