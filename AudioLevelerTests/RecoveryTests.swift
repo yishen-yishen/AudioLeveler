@@ -180,3 +180,19 @@ extension RecoveryTests {
         XCTAssertEqual(state.phase, .idle)
     }
 }
+
+extension RecoveryTests {
+    func testPausedOutputResumesWithoutRebuilding() {
+        var state = Recovery()
+        state.enable()
+        state.running(uid: "same-output")
+        let generation = state.generation
+        state.waitForPlayback()
+        XCTAssertTrue(state.accepts(generation))
+        XCTAssertEqual(state.phase, .waiting)
+        state.running(uid: "same-output")
+        XCTAssertEqual(state.phase, .running)
+        XCTAssertTrue(state.accepts(generation))
+        XCTAssertEqual(state.retries, 0)
+    }
+}

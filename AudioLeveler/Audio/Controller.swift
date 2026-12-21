@@ -189,7 +189,7 @@ final class Controller {
             DispatchQueue.main.async { self.meter(snapshot, rate) }
         }
         if ticks != s.lastTick {
-            if s.lastTick == 0 {
+            if s.lastTick == 0 || state.phase == .waiting {
                 startup = StartupRecovery()
                 state.running(uid: s.uid)
             }
@@ -226,8 +226,17 @@ final class Controller {
                 publish("已启用 · 等待播放声音")
             }
         } else if DispatchTime.now() > s.lastChange + 2 {
-            reconnect("音频回调中断超过 2 秒")
-            return
+            // Some outputs stop delivering buffers between clips. Keep the
+            // same DSP while idle, but recover if playback has actually stalled.
+            guard (try? s.hasExternalOutput()) == false else {
+                reconnect("音频回调中断超过 2 秒")
+                return
+            }
+            if state.phase != .waiting {
+                state.waitForPlayback()
+                publish("已启用 · 等待播放声音")
+            }
+            s.lastChange = .now()
         }
         let delay = ticks == 0 ? 500 : 100
         queue.asyncAfter(deadline: .now() + .milliseconds(delay)) { self.monitor(s) }
